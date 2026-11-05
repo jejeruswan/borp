@@ -258,13 +258,13 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   was the standard and clearer for first-timers, but the user preferred the look of glass + words. Known
   trade-off: bare words are a weaker tap cue, so watch for it in usability tests.)
 - **One row of pull-down words under search, not bands of controls**: tappable black words with a `⌄`, no
-  fill (like the sort label in Mail or Photos), for place (`◎ Berkeley ⌄`), which trails (`All trails ⌄`, the
-  only one that gets a shape: a black capsule while it narrows the list —
-  no navy) and order (`⇅ Nearest ⌄`). The row scrolls sideways if it runs out of room. Each opens a glass pull-down
+  fill (like the sort label in Mail or Photos), for place (`◎ Berkeley ⌄`), which trails (`All trails ⌄`) and
+  order (`⇅ Nearest ⌄`). All three behave the same: no black capsule when the filter narrows the list (the
+  user wanted it to match the sort dropdown); the word ("Resurvey due") already says what's showing. The row scrolls sideways if it runs out of room. Each opens a glass pull-down
   from its button with a check by the current option — not an action sheet, not an always-open segmented
   control.
 - **Controls morph with what you're doing.** Once the row slides under the search field, the status
-  filter docks into the search row as a glass chip ("Resurvey due ⌄", black glass while it narrows the list)
+  filter docks into the search row as a glass chip ("Resurvey due ⌄", plain glass like the search field)
   while the field narrows to make room — one pinned row, not two. The chip opens the same pull-down.
   Picking a filter while docked starts the results right under the row. Nothing found → "Add "…" as a
   new trail". Jumps instead of springs with Reduce Motion.

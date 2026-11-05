@@ -39,8 +39,6 @@ type Props = {
   progress: SharedValue<number>;
   /** The picked filter, e.g. "Resurvey due". */
   label: string;
-  /** Narrowing the list: the chip turns black, like the filter pill in the list. */
-  active: boolean;
   /** Opens the filter's pull-down under the chip. */
   onOpen: (anchor: Anchor) => void;
   accessibilityLabel: string;
@@ -49,7 +47,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function SearchRow({ docked, progress, label, active, onOpen, accessibilityLabel, style, children }: Props) {
+export function SearchRow({ docked, progress, label, onOpen, accessibilityLabel, style, children }: Props) {
   const chipRef = useRef<ComponentRef<typeof View>>(null);
   const [chip, setChip] = useState(0);
 
@@ -69,8 +67,8 @@ export function SearchRow({ docked, progress, label, active, onOpen, accessibili
   const open = () => chipRef.current?.measureInWindow((x, y, width, height) => onOpen({ x, y, width, height }));
   const chipContent = (
     <>
-      <Text style={[styles.chipText, active && styles.chipTextOn]}>{label}</Text>
-      <CaretDown size={14} color={active ? colors.white : colors.tertiary} strokeWidth={1.8} />
+      <Text style={styles.chipText}>{label}</Text>
+      <CaretDown size={14} color={colors.tertiary} strokeWidth={1.8} />
     </>
   );
 
@@ -83,8 +81,8 @@ export function SearchRow({ docked, progress, label, active, onOpen, accessibili
         </View>
       </View>
 
-      {/* Black glass while it narrows the list, like the black filter capsule in the list */}
-      <Glass radius={RADIUS} tint={active ? colors.ink : undefined} interactive style={[styles.docked, grow]}>
+      {/* Plain glass whatever it shows, like the sort: the word says it */}
+      <Glass radius={RADIUS} interactive style={[styles.docked, grow]}>
         <Animated.View ref={chipRef} style={[styles.clip, content]}>
           <Pressable
             onPress={open}
@@ -93,7 +91,7 @@ export function SearchRow({ docked, progress, label, active, onOpen, accessibili
             accessibilityLabel={`${accessibilityLabel}: ${label}`}
             accessibilityElementsHidden={!docked}
             importantForAccessibility={docked ? 'auto' : 'no-hide-descendants'}
-            style={({ pressed }) => [styles.chip, pressed && !active && styles.chipPressed]}>
+            style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}>
             {chipContent}
           </Pressable>
         </Animated.View>
@@ -114,6 +112,5 @@ const styles = StyleSheet.create({
   chipPressed: { backgroundColor: 'rgba(0,0,0,0.06)' },
   // Never shrinks: the chip is sized to its measured width, so a squeeze would clip the label
   chipText: { flexShrink: 0, fontSize: 15, fontWeight: '500', color: colors.ink },
-  chipTextOn: { color: colors.white },
   search: { flex: 1, minWidth: 0 },
 });

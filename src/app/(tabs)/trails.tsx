@@ -4,7 +4,7 @@
 // from the tabs layout. The controls morph with what you're doing, like iOS 26 Photos and Music:
 // - Search is pinned at the top and the list scrolls under it, so it's a floating control: the same glass as the
 //   dock. Under it, what the list shows is a row of tappable words, no fill: nothing there to match or clash with
-//   the glass. Only a filter that's narrowing the list gets a shape, a black capsule. The status filter scrolls with
+//   the glass. The status filter looks like the sort: its word says what it's showing, no black capsule. It scrolls with
 //   the list until it reaches the search field, then docks into that row as a glass chip ("Resurvey due ⌄")
 //   while the field narrows to make room. The chip opens the same pull-down.
 // - The status filter applies while searching too, so you can search within "Resurvey due".
@@ -177,12 +177,12 @@ export default function TrailsScreen() {
             accessibilityLabel={`Showing ${FILTER_LABEL[filter]}. Filter by survey status`}
             accessibilityElementsHidden={docked}
             importantForAccessibility={docked ? 'no-hide-descendants' : 'auto'}
-            style={({ pressed }) => [styles.pill, (pressed || menu?.kind === 'filter') && styles.pillPressed, filtering && styles.pillOn]}>
-            {/* A black capsule while it's narrowing the list, so a filtered list never passes for the whole thing */}
-            <Text style={[styles.pillText, filtering && styles.pillTextOn]} numberOfLines={1}>
+            style={({ pressed }) => [styles.pill, (pressed || menu?.kind === 'filter') && styles.pillPressed]}>
+            {/* Same as the sort: the word says what the list shows ("Resurvey due"), no black capsule */}
+            <Text style={styles.pillText} numberOfLines={1}>
               {FILTER_LABEL[filter]}
             </Text>
-            <CaretDown color={filtering ? colors.white : colors.tertiary} strokeWidth={1.6} size={14} />
+            <CaretDown color={colors.tertiary} strokeWidth={1.6} size={14} />
           </Pressable>
         </Animated.View>
         <Pressable
@@ -265,7 +265,6 @@ export default function TrailsScreen() {
           docked={docked}
           progress={dock}
           label={FILTER_LABEL[filter]}
-          active={filtering}
           onOpen={anchor => setMenu({ kind: 'filter', anchor })}
           accessibilityLabel="Filter by survey status"
           style={styles.searchRow}>
@@ -358,12 +357,10 @@ const styles = StyleSheet.create({
   context: { height: CONTROLS_HEIGHT, marginTop: 4, marginHorizontal: -GUTTER, flexGrow: 0 },
   contextContent: { alignItems: 'center', gap: 4, paddingHorizontal: GUTTER - PILL_PAD },
   // Just words: no fill at rest, so there's no second material beside the glass search field. The padding
-  // is there for the pressed capsule and the black one while filtering, so the words never shift
+  // is there for the pressed capsule, so the words never shift
   pill: { height: PILL_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: PILL_PAD, borderRadius: PILL_HEIGHT / 2 },
   pillPressed: { backgroundColor: colors.fill },
-  pillOn: { backgroundColor: colors.ink },
   pillText: { fontSize: 15, fontWeight: '500', color: colors.ink },
-  pillTextOn: { color: colors.white },
   pillPlace: { maxWidth: 160 },
 
   gap: { height: 28 },
