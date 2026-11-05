@@ -1,0 +1,705 @@
+<meta charset="utf-8">
+<title>Borp Trail Survey</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<style>
+  /* Layout: same 402×874 iPhone frame and dev index as the sign-up prototype (index.html).
+     App colors reuse the Figma tokens; amber, tints and map colors are new additions for this flow. */
+  :root {
+    /* App (from Figma, shared with index.html) */
+    --navy: #151752;
+    --ink: #000;
+    --stone: #343330;
+    --muted: #7a7b78;
+    --line: #bdbdbd;
+    --hair: #e6e6e6;        /* row dividers inside cards */
+    --field-off: #f6f6f6;
+    --tint: #f7f8ff;
+    --ok: #018530;
+    --soft: #f9f9f9;
+
+    /* New for trails */
+    --ok-tint: #edf7f0;
+    --amber: #9a5300;
+    --amber-tint: #fff4e3;
+    --map-land: #f2f4ef;
+    --map-line: #dde2d6;
+    --map-index: #cdd4c5;
+    --map-wood: #e5ecdd;
+    --map-water: #d6e6ee;
+    --map-label: #858c80;
+
+    --sf: "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    --inter: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+    /* Backdrop (presentation chrome, not part of the app) */
+    --bg: #eceef4;
+    --panel-fg: #1c1d3a;
+    --panel-muted: #6b6e86;
+    --panel-line: #d6d9e4;
+    --panel-hover: #e1e4ee;
+    --frame: #0d0e24;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1024; --panel-fg: #e8e9f5; --panel-muted: #9497b5; --panel-line: #2a2c4c; --panel-hover: #1d1f3d; --frame: #000;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1024; --panel-fg: #e8e9f5; --panel-muted: #9497b5; --panel-line: #2a2c4c; --panel-hover: #1d1f3d; --frame: #000;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--panel-fg); font-family: var(--sf); margin: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  img { display: block; }
+  svg { display: block; }
+
+  /* ---------- Presentation stage ---------- */
+  .stage {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center; gap: 48px;
+    padding-block: 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .index { width: 220px; display: flex; flex-direction: column; gap: 20px; }
+  .index h1 { font-size: 20px; font-weight: 600; margin: 0; text-wrap: balance; }
+  .index p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--panel-muted); }
+  .index ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .index li button {
+    width: 100%; text-align: left; display: flex; gap: 10px; align-items: baseline;
+    padding: 7px 10px; border-radius: 8px; font-size: 13px;
+  }
+  .index li button:hover { background: var(--panel-hover); }
+  .index li button[aria-current="true"] { background: var(--panel-hover); font-weight: 600; }
+  .index .num { flex: none; font-variant-numeric: tabular-nums; color: var(--panel-muted); font-size: 11px; letter-spacing: .04em; width: 22px; }
+  .index .restart { align-self: flex-start; font-size: 13px; padding: 7px 12px; border: 1px solid var(--panel-line); border-radius: 999px; }
+  .index .restart:hover { background: var(--panel-hover); }
+  @media (max-width: 760px) { .index { display: none; } }
+
+  .scaler { flex: none; }
+  .phone {
+    width: 402px; height: 874px; position: relative; overflow: hidden;
+    border-radius: 56px; background: #fff; transform-origin: top left;
+    box-shadow: 0 0 0 10px var(--frame), 0 30px 80px rgba(10, 12, 40, .35);
+    font-family: var(--sf); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- iOS chrome ---------- */
+  .status {
+    position: absolute; z-index: 30; top: 0; left: 0; width: 402px; height: 62px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 9px; pointer-events: none;
+  }
+  .status .time { width: 129.5px; padding-right: 6px; text-align: center; font-size: 17px; font-weight: 590; line-height: 22px; color: #000; }
+  .status .levels { width: 129.5px; padding-right: 1px; display: flex; justify-content: center; }
+  .home-ind {
+    position: absolute; z-index: 30; left: 129px; bottom: 8px; width: 144px; height: 5px;
+    border-radius: 100px; background: #000; pointer-events: none;
+  }
+
+  /* ---------- Screens ---------- */
+  .screen {
+    position: absolute; inset: 0; background: #fff; overflow: hidden;
+    transform: translateX(100%); visibility: hidden;
+    transition: transform .38s cubic-bezier(.32,.72,0,1), visibility 0s linear .38s;
+  }
+  .screen.is-active { transform: none; visibility: visible; transition: transform .38s cubic-bezier(.32,.72,0,1); }
+  .screen.is-behind { transform: translateX(-30%); }
+  .scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  .nav-btn {
+    position: absolute; z-index: 20; top: 73px; left: 16px; display: flex; padding: 8px; border-radius: 30px; background: #fff;
+    filter: drop-shadow(0 0 4.7px rgba(0,0,0,.08));
+  }
+  .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--stone); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn {
+    width: 100%; height: 47.41px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 15px; font-weight: 510; background: var(--ink); color: #fff; transition: background-color .15s, transform .1s;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn--soft { background: #fff; color: #000; box-shadow: inset 0 0 0 .5px var(--line); }
+  .btn--sm { height: 40px; font-size: 14px; }
+  .btn .rec { width: 10px; height: 10px; border-radius: 50%; background: #ff453a; }
+  :is(.btn, .nav-btn, .chip, .trail, .tab, .sort, .link):focus-visible { outline: 2px solid #4b4ec4; outline-offset: 2px; }
+
+  /* Status pills */
+  .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 510; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill--never { background: var(--tint); color: var(--navy); box-shadow: inset 0 0 0 .3px var(--line); }
+  .pill--due { background: var(--amber-tint); color: var(--amber); }
+  .pill--current { background: var(--ok-tint); color: var(--ok); }
+
+  /* ---------- Trails home ---------- */
+  .home .scroll { bottom: 84px; padding: 62px 0 28px; }
+  .status-bg { position: absolute; z-index: 25; top: 0; left: 0; right: 0; height: 62px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .home-head { padding: 12px 22px 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .home-head h2 { margin: 0; font-size: 28px; font-weight: 590; }
+  .home-head p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+  .search {
+    margin: 20px 22px 0; height: 47px; border: .5px solid var(--line); border-radius: 12px;
+    display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  }
+  .search:focus-within { border-color: #8f90a8; }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: 400 15px/normal var(--sf); color: #000; }
+  .search input::placeholder { color: var(--muted); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .clear { display: flex; padding: 4px; border-radius: 50%; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 22px 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 34px; padding: 0 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 510; color: var(--stone); background: #fff; box-shadow: inset 0 0 0 .5px var(--line);
+    transition: background-color .15s, color .15s;
+  }
+  .chip .n { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; box-shadow: none; }
+  .chip[aria-pressed="true"] .n { color: rgba(255,255,255,.65); }
+
+  .near {
+    margin: 20px 22px 0; padding: 16px; border: .3px solid var(--line); border-radius: 12px; background: var(--tint);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .near-top { display: flex; gap: 14px; align-items: flex-start; }
+  .near-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .near-eyebrow { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 510; color: var(--navy); }
+  .near-eyebrow .ic { width: 16px; height: 16px; stroke: var(--navy); stroke-width: 1.8; }
+  .near h3 { margin: 2px 0 0; font-size: 18px; font-weight: 590; line-height: 1.2; }
+  .near p { margin: 0; font-size: 14px; color: var(--muted); }
+  .near .thumb { width: 64px; height: 64px; }
+  .near-actions { display: flex; gap: 8px; }
+
+  .list-head { margin: 26px 22px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .list-head h3 { margin: 0; font-size: 16px; font-weight: 590; }
+  .list-head h3 span { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .sort { display: flex; align-items: center; gap: 2px; font-size: 14px; color: var(--muted); padding: 4px 0 4px 8px; }
+
+  .trail-list { padding: 0 22px; display: flex; flex-direction: column; gap: 10px; }
+  .trail {
+    display: grid; grid-template-columns: 76px 1fr; gap: 14px; padding: 12px; width: 100%;
+    border: .5px solid var(--line); border-radius: 12px; background: #fff; transition: transform .1s, background-color .15s;
+  }
+  .trail:hover { background: #fcfcfc; }
+  .trail:active { transform: scale(.99); }
+  .thumb { width: 76px; height: 76px; border-radius: 8px; overflow: hidden; background: var(--map-land); align-self: start; }
+  .thumb svg { width: 100%; height: 100%; }
+  .t-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 1px; }
+  .t-name { font-size: 16px; font-weight: 590; line-height: 1.25; }
+  .t-park { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-meta { font-size: 13px; color: var(--stone); font-variant-numeric: tabular-nums; }
+  .t-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .t-date { font-size: 12px; color: var(--muted); }
+
+  .empty { margin: 8px 22px; padding: 28px 20px; border: .5px dashed var(--line); border-radius: 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .empty p { margin: 0; font-size: 14px; color: var(--muted); }
+  .link { font-size: 15px; font-weight: 510; color: var(--navy); text-decoration: underline; text-underline-position: from-font; }
+
+  .tabbar {
+    position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; height: 84px; background: rgba(255,255,255,.96);
+    border-top: .5px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; padding: 0 40px 26px;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 510; color: var(--muted); }
+  .tab .ic { width: 24px; height: 24px; stroke: var(--muted); }
+  .tab[aria-current="page"] { color: var(--ink); }
+  .tab[aria-current="page"] .ic { stroke: var(--ink); stroke-width: 1.9; }
+
+  /* ---------- Trail detail ---------- */
+  .detail .scroll { bottom: 0; padding-bottom: 140px; }
+  .hero { height: 340px; background: var(--map-land); }
+  .hero svg { width: 100%; height: 100%; }
+  .sheet { position: relative; margin-top: -24px; background: #fff; border-radius: 24px 24px 0 0; padding: 22px 22px 0; display: flex; flex-direction: column; gap: 28px; }
+  .d-title { display: flex; flex-direction: column; gap: 8px; }
+  .d-title .row { display: flex; align-items: center; gap: 8px; }
+  .d-title .row span:last-child { font-size: 13px; color: var(--muted); }
+  .d-title h2 { margin: 2px 0 0; font-size: 28px; font-weight: 590; line-height: 1.15; text-wrap: balance; }
+  .d-title p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border: .5px solid var(--line); border-radius: 12px; }
+  .fact { padding: 13px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .fact + .fact { border-left: .5px solid var(--hair); }
+  .fact b { font-size: 17px; font-weight: 590; font-variant-numeric: tabular-nums; }
+  .fact span { font-size: 12px; color: var(--muted); }
+
+  .sec { display: flex; flex-direction: column; gap: 12px; }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .sec-head h3 { margin: 0; font-size: 18px; font-weight: 590; }
+  .sec-head span { font-size: 13px; color: var(--muted); }
+
+  .notice { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
+  .notice svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+  .notice--due { background: var(--amber-tint); color: #5c3300; }
+  .notice--never { background: var(--tint); border: .3px solid var(--line); color: var(--stone); flex-direction: column; align-items: center; text-align: center; padding: 24px 20px; gap: 6px; }
+  .notice--never b { font-size: 15px; font-weight: 590; color: #000; }
+
+  .rows { border: .5px solid var(--line); border-radius: 12px; }
+  .r { display: grid; grid-template-columns: 20px 1fr auto 16px; gap: 12px; align-items: center; padding: 13px 14px; }
+  .r + .r { border-top: .5px solid var(--hair); }
+  .r .lbl { font-size: 15px; }
+  .r .val { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .r .val b { font-size: 15px; font-weight: 510; font-variant-numeric: tabular-nums; }
+  .r .val small { font-size: 12px; color: var(--muted); }
+  .mark { width: 16px; height: 16px; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { position: relative; padding: 14px; border: .5px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .tile .mark { position: absolute; top: 14px; right: 14px; }
+  .tile .ic { width: 24px; height: 24px; }
+  .tile div { display: flex; flex-direction: column; gap: 2px; }
+  .tile b { font-size: 15px; font-weight: 510; }
+  .tile span { font-size: 13px; color: var(--muted); }
+
+  .history { display: flex; flex-direction: column; }
+  .h { display: grid; grid-template-columns: 10px 1fr auto; gap: 14px; align-items: start; padding-bottom: 16px; position: relative; }
+  .h::before { content: ""; position: absolute; left: 4.5px; top: 14px; bottom: 0; width: 1px; background: var(--hair); }
+  .h:last-child::before { display: none; }
+  .h .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .h:first-child .dot { background: var(--navy); box-shadow: none; }
+  .h b { display: block; font-size: 15px; font-weight: 510; }
+  .h span { font-size: 13px; color: var(--muted); }
+  .h .pins { font-size: 13px; color: var(--stone); font-variant-numeric: tabular-nums; padding-top: 2px; }
+
+  .d-head {
+    position: absolute; z-index: 15; top: 0; left: 0; right: 0; height: 118px; background: rgba(255,255,255,.95);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: .5px solid var(--line);
+    display: flex; align-items: flex-end; justify-content: center; padding: 0 70px 17px;
+    opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .d-head span { font-size: 16px; font-weight: 590; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail.is-scrolled .d-head { opacity: 1; }
+
+  .cta {
+    position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; padding: 12px 22px 34px;
+    background: #fff; border-top: .5px solid var(--line); display: flex; flex-direction: column; gap: 10px;
+  }
+  .cta p { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* Map drawing */
+  .m-land { fill: var(--map-land); }
+  .m-wood { fill: var(--map-wood); }
+  .m-water { fill: var(--map-water); }
+  .m-c { fill: none; stroke: var(--map-line); }
+  .m-c.idx { stroke: var(--map-index); }
+  .m-halo { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+  .m-route { fill: none; stroke: var(--navy); stroke-linecap: round; stroke-linejoin: round; }
+  .m-text { fill: var(--map-label); font-family: var(--sf); }
+  .m-text.water { font-style: italic; fill: #6f8f9e; }
+  .m-text.strong { fill: var(--stone); font-weight: 590; paint-order: stroke; stroke: var(--map-land); stroke-width: 5px; stroke-linejoin: round; }
+
+  /* Toast */
+  .toast {
+    position: absolute; z-index: 40; left: 50%; top: 62px; transform: translate(-50%, -140%);
+    padding: 12px 18px; border-radius: 999px; background: rgba(20,21,50,.92); color: #fff; font-size: 14px; font-weight: 510;
+    white-space: nowrap; visibility: hidden; transition: transform .35s cubic-bezier(.32,.72,0,1), visibility 0s linear .35s;
+  }
+  .toast.is-shown { transform: translate(-50%, 0); visibility: visible; transition: transform .35s cubic-bezier(.32,.72,0,1); }
+
+  .no-anim .screen { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .screen, .screen.is-active, .toast, .d-head { transition: none; }
+  }
+</style>
+
+<div class="stage">
+  <aside class="index" aria-label="Prototype screens">
+    <h1>Borp trail survey</h1>
+    <p>Trails home and trail detail screens for the field survey app. All trails and survey results are sample data.</p>
+    <ol id="screen-index">
+      <li><button type="button" data-jump="home"><span class="num">01</span>Trails home</button></li>
+      <li><button type="button" data-jump="jewel"><span class="num">02</span>Detail · resurvey due</button></li>
+      <li><button type="button" data-jump="nimitz"><span class="num">03</span>Detail · up to date</button></li>
+      <li><button type="button" data-jump="pinole"><span class="num">04</span>Detail · not surveyed</button></li>
+    </ol>
+    <button class="restart" id="restart" type="button">Restart</button>
+  </aside>
+
+  <div class="scaler" id="scaler">
+    <div class="phone" id="phone">
+      <div class="status" aria-hidden="true">
+        <div class="time">9:41</div>
+        <div class="levels"><svg width="85" height="13" viewBox="0 0 85 13"><g fill="#000"><rect x="0" y="8" width="3.2" height="4.6" rx="1"/><rect x="4.8" y="6" width="3.2" height="6.6" rx="1"/><rect x="9.6" y="3.6" width="3.2" height="9" rx="1"/><rect x="14.4" y="1" width="3.2" height="11.6" rx="1"/><path d="M31 3.2a10.6 10.6 0 0 1 7.6 3.1l1.2-1.3a12.4 12.4 0 0 0-17.6 0l1.2 1.3A10.6 10.6 0 0 1 31 3.2zm0 3.5a7.2 7.2 0 0 1 5.1 2.1l1.2-1.3a9 9 0 0 0-12.6 0l1.2 1.3A7.2 7.2 0 0 1 31 6.7zm0 3.4a3.8 3.8 0 0 1 2.6 1.1L31 13.6l-2.6-2.4a3.8 3.8 0 0 1 2.6-1.1z"/><rect x="57.5" y="1" width="24" height="11.6" rx="3.6" fill="none" stroke="#000" stroke-opacity=".35"/><rect x="59.5" y="3" width="20" height="7.6" rx="2"/><path d="M83 4.6v4.4a2.2 2.2 0 0 0 0-4.4z" fill-opacity=".4"/></g></svg></div>
+      </div>
+
+      <!-- 01 · Trails home -->
+      <section class="screen home is-active" data-screen="home">
+        <div class="status-bg" aria-hidden="true"></div>
+        <div class="scroll" id="home-scroll">
+          <header class="home-head">
+            <div>
+              <h2>Trails</h2>
+              <p>Choose the trail you’re surveying</p>
+            </div>
+          </header>
+
+          <label class="search" for="q">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m15.5 15.5 5 5"/></svg>
+            <input id="q" type="search" placeholder="Search trails, parks or counties" autocomplete="off" spellcheck="false">
+            <button class="clear" type="button" id="clear" aria-label="Clear search" hidden><svg class="ic" style="width:16px;height:16px;stroke-width:2" viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></svg></button>
+          </label>
+
+          <div class="chips" id="chips" role="group" aria-label="Filter by survey status"></div>
+
+          <div id="near"></div>
+
+          <div class="list-head">
+            <h3>All trails <span id="count"></span></h3>
+            <button class="sort" type="button" id="sort">Nearest <svg class="ic" style="width:16px;height:16px;stroke:var(--muted);stroke-width:2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div class="trail-list" id="list"></div>
+        </div>
+
+        <nav class="tabbar" aria-label="Main">
+          <button class="tab" type="button" aria-current="page">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.75a3.25 3.25 0 0 0 0-6.5h-7.5a3.25 3.25 0 0 1 0-6.5H16"/></svg>
+            Trails
+          </button>
+          <button class="tab" type="button" id="tab-surveys">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 10.5h6M9 14.5h6M9 18.5h3"/></svg>
+            My Surveys
+          </button>
+        </nav>
+      </section>
+
+      <!-- 02 · Trail detail -->
+      <section class="screen detail" data-screen="detail">
+        <button class="nav-btn" type="button" data-back aria-label="Back"><svg class="ic" style="width:24px;height:24px;stroke-width:2" viewBox="0 0 24 24"><path d="M15 19.5 7.5 12 15 4.5"/></svg></button>
+        <div class="d-head" aria-hidden="true"><span id="d-head-name"></span></div>
+        <div class="scroll" id="detail-scroll"></div>
+        <div class="cta">
+          <button class="btn" type="button" id="start"><span class="rec" aria-hidden="true"></span>Start survey session</button>
+          <p>Works offline. Saves to this phone until you’re back online.</p>
+        </div>
+      </section>
+
+      <div class="toast" id="toast" role="status"></div>
+      <div class="home-ind" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const phone = $('#phone');
+
+  /* ---------- Sample data (placeholder) ---------- */
+  // Status: never = no survey on record, due = last survey over 2 years old, current = surveyed in the last 2 years.
+  // cond rows: [icon, label, value, status, note]; status is ok | warn | unknown
+  const TRAILS = [
+    { id: 'jewel', name: 'Jewel Lake Boardwalk', park: 'Tilden Nature Area', county: 'Contra Costa', miles: 1.2, gain: 40, away: 0.3,
+      surface: 'Boardwalk', status: 'due', last: 'Mar 2023', ago: '3 years ago', seed: 4, elev: 640, water: 'Jewel Lake',
+      cond: [['width', 'Narrowest width', '42 in', 'ok', 'Min. 36 in'], ['slope', 'Steepest grade', '7.2%', 'warn', 'Allowed up to 200 ft'],
+             ['cross', 'Cross slope', '2%', 'ok', 'Max. 5%'], ['surface', 'Surface', 'Boardwalk, gravel', 'ok', 'Firm and stable'],
+             ['rock', 'Obstacles', '1 root crossing', 'warn', '2.5 in high']],
+      th: { parking: ['4 spaces', '1 van accessible', 'ok'], restroom: ['Accessible', 'At trailhead', 'ok'], sign: ['No access info', 'Length only', 'warn'], water: ['Fountain', 'Seated height', 'ok'] },
+      history: [['Mar 14, 2023', 'BORP staff', 18], ['Sep 2, 2019', 'Volunteer survey', 9]] },
+    { id: 'nimitz', name: 'Nimitz Way', park: 'Tilden & Wildcat Canyon', county: 'Contra Costa', miles: 4.1, gain: 210, away: 2.1,
+      surface: 'Paved', status: 'current', last: 'Jun 2025', ago: '1 year ago', seed: 11, elev: 1480,
+      cond: [['width', 'Narrowest width', '96 in', 'ok', 'Min. 36 in'], ['slope', 'Steepest grade', '4.6%', 'ok', 'Max. 5% any length'],
+             ['cross', 'Cross slope', '1.5%', 'ok', 'Max. 5%'], ['surface', 'Surface', 'Asphalt', 'ok', 'Cracked near mile 3'],
+             ['rock', 'Obstacles', 'None found', 'ok', '']],
+      th: { parking: ['2 spaces', 'No van space', 'warn'], restroom: ['Accessible', 'Inspiration Point', 'ok'], sign: ['Full access info', 'Grade, surface, width', 'ok'], water: ['None', 'Bring water', 'warn'] },
+      history: [['Jun 12, 2025', 'BORP staff', 24], ['May 8, 2021', 'BORP staff', 20]] },
+    { id: 'pinole', name: 'Bay View Trail', park: 'Point Pinole Regional Shoreline', county: 'Contra Costa', miles: 2.4, gain: 35, away: 9,
+      surface: 'Gravel', status: 'never', seed: 23, elev: 40, water: 'San Pablo Bay' },
+    { id: 'crissy', name: 'Crissy Field Promenade', park: 'Presidio of San Francisco', county: 'San Francisco', miles: 1.3, gain: 5, away: 12,
+      surface: 'Gravel', status: 'current', last: 'Apr 2025', ago: '1 year ago', seed: 7, elev: 10, water: 'Crissy Marsh' },
+    { id: 'lands', name: 'Lands End Trail', park: 'Golden Gate National Rec Area', county: 'San Francisco', miles: 1.5, gain: 180, away: 14,
+      surface: 'Gravel, steps', status: 'current', last: 'Jul 2025', ago: '1 year ago', seed: 15, elev: 260 },
+    { id: 'chabot', name: 'West Shore Trail', park: 'Lake Chabot Regional Park', county: 'Alameda', miles: 2.2, gain: 95, away: 15,
+      surface: 'Paved', status: 'due', last: 'Jan 2023', ago: '3 years ago', seed: 31, elev: 320, water: 'Lake Chabot' },
+    { id: 'verna', name: 'Verna Dunshee Trail', park: 'Mount Tamalpais State Park', county: 'Marin', miles: 0.7, gain: 30, away: 18,
+      surface: 'Paved', status: 'current', last: 'Aug 2025', ago: '1 year ago', seed: 19, elev: 2480 },
+    { id: 'muir', name: 'Muir Woods Main Trail', park: 'Muir Woods National Monument', county: 'Marin', miles: 1.0, gain: 20, away: 21,
+      surface: 'Boardwalk', status: 'due', last: 'Sep 2022', ago: '4 years ago', seed: 42, elev: 160 },
+    { id: 'coyote', name: 'Bayview Trail', park: 'Coyote Hills Regional Park', county: 'Alameda', miles: 3.5, gain: 60, away: 24,
+      surface: 'Paved', status: 'never', seed: 27, elev: 20 },
+    { id: 'quarry', name: 'Quarry Lakes Loop', park: 'Quarry Lakes Regional Rec Area', county: 'Alameda', miles: 2.8, gain: 15, away: 27,
+      surface: 'Paved, gravel', status: 'never', seed: 36, elev: 70, water: 'Horseshoe Lake' },
+  ];
+  // Fill in generic results for surveyed trails without hand-written ones
+  TRAILS.forEach(t => {
+    if (t.status === 'never' || t.cond) return;
+    const w = 40 + (t.seed * 7) % 36, g = (3 + (t.seed * 13 % 60) / 10).toFixed(1);
+    t.cond = [['width', 'Narrowest width', `${w} in`, 'ok', 'Min. 36 in'],
+              ['slope', 'Steepest grade', `${g}%`, g > 5 ? 'warn' : 'ok', g > 5 ? 'Allowed up to 200 ft' : 'Max. 5% any length'],
+              ['cross', 'Cross slope', '2%', 'ok', 'Max. 5%'], ['surface', 'Surface', t.surface, 'ok', 'Firm and stable'],
+              ['rock', 'Obstacles', 'None found', 'ok', '']];
+    t.th = { parking: ['3 spaces', '1 van accessible', 'ok'], restroom: ['Accessible', 'At trailhead', 'ok'], sign: ['Partial info', 'No grade listed', 'warn'], water: ['Fountain', 'Seated height', 'ok'] };
+    t.history = [[t.last.replace(' ', ' 9, '), 'BORP staff', 12 + t.seed % 9]];
+  });
+
+  const STATUS = { never: 'Not surveyed', due: 'Resurvey due', current: 'Up to date' };
+  const byId = id => TRAILS.find(t => t.id === id);
+  const away = t => `${t.away < 1 ? t.away : Math.round(t.away)} mi away`;
+  const pill = t => `<span class="pill pill--${t.status}">${STATUS[t.status]}</span>`;
+
+  /* ---------- Icons (Phosphor-style, matches the Figma icon set) ---------- */
+  const P = {
+    pin: '<path d="M12 21s7-6 7-11.5a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    width: '<path d="M3 5v14M21 5v14M6.5 12h11M9 9.5 6.5 12 9 14.5M15 9.5l2.5 2.5-2.5 2.5"/>',
+    slope: '<path d="M3 19.5h18V7z"/><path d="M15.5 19.5a4 4 0 0 0-1-2.7"/>',
+    cross: '<path d="M3 15.5 21 12.5M3 19.5h18"/><path d="M3 15.5v4M21 12.5v7"/>',
+    surface: '<path d="m12 4 9 4.5-9 4.5-9-4.5z"/><path d="m3 13 9 4.5 9-4.5"/>',
+    rock: '<path d="M3 19.5h18"/><path d="m5.5 19.5 2-6 4.5-3 4 1.5 3 7.5"/>',
+    parking: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M10 16.5v-9h3a2.5 2.5 0 0 1 0 5h-3"/>',
+    restroom: '<circle cx="7.5" cy="4.5" r="1.5"/><circle cx="16.5" cy="4.5" r="1.5"/><path d="M5.5 8.5h4v6M7.5 8.5V20.5M16.5 8.5 14 15.5h5zM15.5 15.5v5M17.5 15.5v5"/>',
+    sign: '<path d="M12 3v18M8.5 21h7"/><path d="M5 5.5h11l3 3-3 3H5z"/>',
+    water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    warn: '',
+  };
+  const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+  const MARK = {
+    ok: '<svg class="mark" viewBox="0 0 16 16" role="img" aria-label="Meets guideline"><circle cx="8" cy="8" r="6.5" fill="#018530"/><path d="m5.3 8.3 1.8 1.8 3.6-3.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg class="mark" viewBox="0 0 16 16" role="img" aria-label="Check this"><path d="M8 1.6 15 14H1z" fill="#9a5300" stroke="#9a5300" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v3.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.8" r=".85" fill="#fff"/></svg>',
+  };
+
+  /* ---------- Map drawing ---------- */
+  function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function smooth(pts, closed) {
+    const n = pts.length, at = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))], f = v => v.toFixed(1);
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? 'Z' : '');
+  }
+  function blob(cx, cy, r, s, amp) {
+    const pts = [];
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * Math.PI * 2, rr = r * (1 + amp * Math.sin(a * 3 + s) + amp * .6 * Math.sin(a * 5 + s * 2));
+      pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a) * .8]);
+    }
+    return pts;
+  }
+  function routePts(seed) {
+    const r = rng(seed * 7919 + 13), pts = [];
+    let x = 110 + r() * 60;
+    const drift = (r() - .3) * 40;
+    for (let i = 0; i <= 8; i++) {
+      if (i) x = Math.max(70, Math.min(330, x + drift + (r() - .5) * 130));
+      pts.push([x, 660 - 360 * i / 8 + (i && i < 8 ? (r() - .5) * 36 : 0)]);
+    }
+    return pts;
+  }
+
+  // Thumbnails and the detail hero draw the same map, so a trail looks the same in both places.
+  function mapSVG(t, kind) {
+    const hero = kind === 'hero', k = hero ? 1 : 3.2;
+    const r = rng(t.seed * 31 + 5);
+    const A = [270 + r() * 110, 300 + r() * 80], B = [-20 + r() * 80, 610 + r() * 70];
+    let contours = '', labels = '';
+    for (let i = 1; i <= 15; i++) {
+      const pts = blob(A[0], A[1], i * 26, t.seed + i * .15, .09), idx = i % 5 === 0;
+      contours += `<path class="m-c${idx ? ' idx' : ''}" stroke-width="${(idx ? 2.2 : 1.2) * k}" d="${smooth(pts, true)}"/>`;
+      if (hero && idx) labels += `<text class="m-text" font-size="15" x="${pts[0][0] + 4}" y="${pts[0][1] - 5}">${t.elev - i * 20} ft</text>`;
+    }
+    for (let i = 1; i <= 9; i++) contours += `<path class="m-c${i % 5 === 0 ? ' idx' : ''}" stroke-width="${(i % 5 === 0 ? 2.2 : 1.2) * k}" d="${smooth(blob(B[0], B[1], i * 30, t.seed * 2 + i * .2, .1), true)}"/>`;
+    const woods = [0, 1, 2].map(i => `<path class="m-wood" d="${smooth(blob(40 + r() * 320, 260 + r() * 440, 50 + r() * 60, t.seed + i, .22), true)}"/>`).join('');
+    const pts = routePts(t.seed), d = smooth(pts, false), s = pts[0], e = pts[pts.length - 1];
+    const lakeAt = [s[0] > 200 ? 90 : 300, 560];
+    const lake = t.water ? `<path class="m-water" d="${smooth(blob(lakeAt[0], lakeAt[1], 52, t.seed, .14), true)}"/>` : '';
+    const vb = hero ? '-154 180 688 550' : '-10 250 420 420';
+    return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect class="m-land" x="-400" y="-200" width="1200" height="1200"/>
+      ${woods}${lake}${contours}${labels}
+      ${hero && t.water ? `<text class="m-text water" font-size="16" text-anchor="middle" x="${lakeAt[0]}" y="${lakeAt[1] + 5}">${t.water}</text>` : ''}
+      <path class="m-halo" stroke-width="${hero ? 14 : 30}" d="${d}"/>
+      <path class="m-route" stroke-width="${hero ? 6 : 15}" d="${d}"/>
+      ${hero ? `
+        <g transform="translate(${s[0] - 46} ${s[1] + 4})"><rect width="26" height="26" rx="6" fill="#151752"/><text x="13" y="19" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="var(--sf)">P</text></g>
+        <circle cx="${s[0]}" cy="${s[1]}" r="9" fill="#fff" stroke="#151752" stroke-width="5"/>
+        <text class="m-text strong" font-size="16" x="${s[0] + 16}" y="${s[1] + 6}">Trailhead</text>
+        <circle cx="${e[0]}" cy="${e[1]}" r="8" fill="#151752" stroke="#fff" stroke-width="4"/>
+        <text class="m-text strong" font-size="16" x="${e[0] + 15}" y="${e[1] + 6}">End · ${t.miles} mi</text>`
+      : `<circle cx="${s[0]}" cy="${s[1]}" r="16" fill="#fff" stroke="#151752" stroke-width="9"/>`}
+    </svg>`;
+  }
+
+  /* ---------- Home ---------- */
+  const state = { q: '', filter: 'all', sort: 'near' };
+  const FILTERS = [['all', 'All'], ['never', 'Not surveyed'], ['due', 'Resurvey due'], ['current', 'Up to date']];
+
+  function renderChips() {
+    $('#chips').innerHTML = FILTERS.map(([k, label]) => {
+      const n = k === 'all' ? TRAILS.length : TRAILS.filter(t => t.status === k).length;
+      return `<button class="chip" type="button" data-filter="${k}" aria-pressed="${state.filter === k}">${label}<span class="n">${n}</span></button>`;
+    }).join('');
+  }
+
+  function renderNear() {
+    const t = TRAILS[0];
+    const show = !state.q && state.filter === 'all';
+    $('#near').innerHTML = show ? `
+      <div class="near">
+        <div class="near-top">
+          <div class="near-text">
+            <span class="near-eyebrow">${ic('pin')}You’re ${t.away} mi from this trail</span>
+            <h3>${t.name}</h3>
+            <p>${STATUS[t.status]} · last checked ${t.last}</p>
+          </div>
+          <span class="thumb">${mapSVG(t, 'thumb')}</span>
+        </div>
+        <div class="near-actions">
+          <button class="btn btn--sm" type="button" data-start="${t.id}"><span class="rec" aria-hidden="true"></span>Start survey</button>
+          <button class="btn btn--sm btn--soft" type="button" data-open="${t.id}">View trail</button>
+        </div>
+      </div>` : '';
+  }
+
+  function renderList() {
+    const q = state.q.trim().toLowerCase();
+    let list = TRAILS.filter(t => (state.filter === 'all' || t.status === state.filter) &&
+      (!q || `${t.name} ${t.park} ${t.county}`.toLowerCase().includes(q)));
+    list = [...list].sort((a, b) => state.sort === 'near' ? a.away - b.away : a.name.localeCompare(b.name));
+    $('#count').textContent = list.length;
+    $('#list').innerHTML = list.length ? list.map(t => `
+      <button class="trail" type="button" data-open="${t.id}">
+        <span class="thumb">${mapSVG(t, 'thumb')}</span>
+        <span class="t-body">
+          <span class="t-name">${t.name}</span>
+          <span class="t-park">${t.park} · ${t.county}</span>
+          <span class="t-meta">${t.miles} mi · ${t.surface} · ${away(t)}</span>
+          <span class="t-foot">${pill(t)}${t.last ? `<span class="t-date">${t.last}</span>` : ''}</span>
+        </span>
+      </button>`).join('') : `
+      <div class="empty"><p>No trails match “${state.q.replace(/[<&"]/g, '')}”${state.filter !== 'all' ? ` in ${STATUS[state.filter]}` : ''}.</p>
+      <button class="link" type="button" id="reset-search">Clear search and filters</button></div>`;
+  }
+
+  function renderHome() { renderChips(); renderNear(); renderList(); }
+
+  const q = $('#q');
+  q.addEventListener('input', () => { state.q = q.value; $('#clear').hidden = !q.value; renderNear(); renderList(); });
+  $('#clear').addEventListener('click', e => { e.preventDefault(); q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
+  $('#sort').addEventListener('click', () => {
+    state.sort = state.sort === 'near' ? 'name' : 'near';
+    $('#sort').firstChild.textContent = state.sort === 'near' ? 'Nearest ' : 'A–Z ';
+    renderList();
+  });
+  $('#tab-surveys').addEventListener('click', () => toast('My Surveys is the next screen to design'));
+
+  /* ---------- Detail ---------- */
+  let currentTrail = null;
+  function renderDetail(t) {
+    currentTrail = t;
+    $('#d-head-name').textContent = t.name;
+    const th = t.th, TH = [['parking', 'Parking'], ['restroom', 'Restroom'], ['sign', 'Trailhead sign'], ['water', 'Water']];
+    const conditions = t.status === 'never' ? `
+      <div class="notice notice--never"><b>No survey on record yet</b>Your survey will be the first for this trail. It will appear on Access California once it’s reviewed.</div>` : `
+      ${t.status === 'due' ? `<div class="notice notice--due">${MARK.warn.replace('class="mark"', '')}<span>This survey is ${t.ago.replace(' ago', '')} old. Start by re-checking anything marked with a warning.</span></div>` : ''}
+      <div class="rows">${t.cond.map(([i, label, val, st, note]) => `
+        <div class="r">${ic(i)}<span class="lbl">${label}</span>
+          <span class="val"><b>${val}</b>${note ? `<small>${note}</small>` : ''}</span>${MARK[st]}</div>`).join('')}
+      </div>`;
+    $('#detail-scroll').innerHTML = `
+      <div class="hero">${mapSVG(t, 'hero')}</div>
+      <div class="sheet">
+        <div class="d-title">
+          <div class="row">${pill(t)}<span>${t.last ? `Last surveyed ${t.last}` : 'Never surveyed'}</span></div>
+          <h2>${t.name}</h2>
+          <p>${t.park} · ${t.county} County</p>
+        </div>
+        <div class="facts">
+          <div class="fact"><b>${t.miles} mi</b><span>Length</span></div>
+          <div class="fact"><b>${t.gain} ft</b><span>Elevation gain</span></div>
+          <div class="fact"><b>${t.away < 1 ? t.away : Math.round(t.away)} mi</b><span>From you</span></div>
+        </div>
+        <section class="sec">
+          <div class="sec-head"><h3>Trail conditions</h3><span>${t.last ? `From the ${t.last} survey` : ''}</span></div>
+          ${conditions}
+        </section>
+        ${th ? `<section class="sec">
+          <div class="sec-head"><h3>At the trailhead</h3></div>
+          <div class="tiles">${TH.map(([k, label]) => `
+            <div class="tile">${ic(k)}${MARK[th[k][2]]}<div><b>${label}</b><span>${th[k][0]} · ${th[k][1]}</span></div></div>`).join('')}
+          </div>
+        </section>` : ''}
+        ${t.history ? `<section class="sec">
+          <div class="sec-head"><h3>Survey history</h3></div>
+          <div class="history">${t.history.map(([date, who, pins]) => `
+            <div class="h"><span class="dot"></span><div><b>${date}</b><span>${who}</span></div><span class="pins">${pins} pins</span></div>`).join('')}
+          </div>
+        </section>` : ''}
+      </div>`;
+    $('#detail-scroll').scrollTop = 0;
+    $('.detail').classList.remove('is-scrolled');
+  }
+  $('#detail-scroll').addEventListener('scroll', e => $('.detail').classList.toggle('is-scrolled', e.target.scrollTop > 250));
+  $('#start').addEventListener('click', () => toast('The survey session is the next screen to design'));
+
+  /* ---------- Navigation ---------- */
+  const home = $('.home'), detail = $('.detail');
+  function openDetail(id) {
+    renderDetail(byId(id));
+    detail.style.transition = 'none'; detail.style.transform = 'translateX(100%)'; detail.getBoundingClientRect();
+    detail.style.transition = ''; detail.style.transform = '';
+    home.classList.remove('is-active'); home.classList.add('is-behind');
+    detail.classList.add('is-active');
+    syncIndex(id);
+  }
+  function back() {
+    home.classList.remove('is-behind'); home.classList.add('is-active');
+    detail.classList.remove('is-active');
+    syncIndex('home');
+  }
+  document.addEventListener('click', e => {
+    const open = e.target.closest('[data-open]'), start = e.target.closest('[data-start]');
+    const filter = e.target.closest('[data-filter]');
+    if (open) openDetail(open.dataset.open);
+    else if (start) toast('The survey session is the next screen to design');
+    else if (filter) { state.filter = filter.dataset.filter; renderHome(); }
+    else if (e.target.closest('[data-back]')) back();
+    else if (e.target.closest('#reset-search')) { state.filter = 'all'; q.value = ''; q.dispatchEvent(new Event('input')); renderHome(); }
+  });
+
+  /* ---------- Screen index (dev sidebar) ---------- */
+  function syncIndex(cur) { $$('[data-jump]').forEach(b => b.setAttribute('aria-current', b.dataset.jump === cur)); }
+  $('#screen-index').addEventListener('click', e => {
+    const b = e.target.closest('[data-jump]'); if (!b) return;
+    b.dataset.jump === 'home' ? back() : openDetail(b.dataset.jump);
+  });
+  $('#restart').addEventListener('click', () => {
+    state.q = ''; state.filter = 'all'; state.sort = 'near'; q.value = ''; $('#clear').hidden = true;
+    $('#sort').firstChild.textContent = 'Nearest ';
+    renderHome(); back(); $('#home-scroll').scrollTop = 0;
+  });
+
+  /* ---------- Toast ---------- */
+  let toastT;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('is-shown');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('is-shown'), 2000);
+  }
+
+  /* ---------- Fit the 402×874 phone into the window ---------- */
+  function fit() {
+    const wide = innerWidth > 760;
+    const availW = innerWidth - 32 - (wide ? 268 : 0);
+    const s = Math.min(1, (innerHeight - 48) / 874, availW / 402);
+    phone.style.transform = `scale(${s})`;
+    $('#scaler').style.width = 402 * s + 'px';
+    $('#scaler').style.height = 874 * s + 'px';
+  }
+  addEventListener('resize', fit); fit();
+
+  renderHome(); syncIndex('home');
+
+  // Deep link, e.g. trails.html#jewel
+  const startAt = location.hash.slice(1);
+  if (byId(startAt)) {
+    phone.classList.add('no-anim'); openDetail(startAt);
+    requestAnimationFrame(() => requestAnimationFrame(() => phone.classList.remove('no-anim')));
+  }
+})();
+</script>

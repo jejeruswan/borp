@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Borp",
+    "slug": "borp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {}
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BORP uses your location to show the trails closest to you and to pin new trailheads."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#151752",
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 8
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BORP uses the microphone so you can leave voice notes while you survey a trail.",
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "BORP uses the camera so you can add photos while you survey a trail.",
+          "photosPermission": "BORP lets you add photos from your library to trail pins."
+        }
+      ]
+    ],
+    "scheme": "borp",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

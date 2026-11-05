@@ -1,0 +1,307 @@
+// Add a trail — not in Figma yet; styled to match the Trails list and the sign-up forms.
+// For when a surveyor is at a trail that isn't in the database. New trails start as "Not surveyed".
+// Starts with where you're standing, shown on a map: pinning it drops a pin on the map and fills in the
+// city and county, so there's less to type. Then the name, and the optional details under one caption.
+import { useEffect, useRef, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { router, useLocalSearchParams } from 'expo-router';
+
+import { Frost } from '@/components/glass';
+import { Close } from '@/components/icons';
+import { Chips } from '@/components/survey/parts';
+import { Icon } from '@/components/trails/icons';
+import { RoundButton } from '@/components/trails/parts';
+import { Button, Field, type TextInputRef } from '@/components/ui';
+import { type Coords, formatCoords, nearestPlace } from '@/data/places';
+import { useLocation } from '@/state/location';
+import { useTrails } from '@/state/trails';
+import { colors, spring, trailColors } from '@/theme';
+
+const GUTTER = 24;
+const SURFACES = ['Paved', 'Boardwalk', 'Gravel', 'Packed dirt', 'Mixed'] as const;
+const FAKE_LOCATE_MS = 1100;
+// Prototype: stands in for the phone's GPS reading when you haven't shared your location
+const FAKE_LOCATION: Coords = { lat: 37.8716, lng: -122.2727 };
+// Prototype: an Apple Maps snapshot near Berkeley stands in for a live map centred on you
+const HERE_MAP = require('../../assets/images/maps/jewel-lake-session.jpg');
+
+export default function AddTrailScreen() {
+  const insets = useSafeAreaInsets();
+  const { addTrail } = useTrails();
+  const { device } = useLocation();
+  // Prefilled when you came from a search that found nothing
+  const params = useLocalSearchParams<{ name?: string }>();
+  const [name, setName] = useState(params.name ?? '');
+  const [park, setPark] = useState('');
+  const [city, setCity] = useState('');
+  const [county, setCounty] = useState('');
+  const [miles, setMiles] = useState('');
+  const [surface, setSurface] = useState<(typeof SURFACES)[number] | null>(null);
+  const [notes, setNotes] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [location, setLocation] = useState<Coords | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const parkRef = useRef<TextInputRef>(null);
+  const cityRef = useRef<TextInputRef>(null);
+  const countyRef = useRef<TextInputRef>(null);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const missing = [!name.trim() && 'a trail name', !city.trim() && 'a city', !location && 'the trailhead location'].filter(Boolean) as string[];
+  const ready = missing.length === 0;
+
+  const pinLocation = () => {
+    setLocating(true);
+    timer.current = setTimeout(() => {
+      const at = device ?? FAKE_LOCATION;
+      setLocating(false);
+      setLocation(at);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      // Fill in what we can from the nearest bundled place, without overwriting anything typed
+      const { place } = nearestPlace(at);
+      const inCounty = place.detail.endsWith(' County');
+      setCity(c => c || (inCounty ? place.name : place.detail));
+      setCounty(c => c || (inCounty ? place.detail.replace(/ County$/, '') : ''));
+    }, FAKE_LOCATE_MS);
+  };
+
+  const submit = () => {
+    if (!ready || !location) return;
+    const n = parseFloat(miles);
+    const trail = addTrail({
+      name,
+      park,
+      city,
+      county,
+      surface: surface ?? 'Not recorded',
+      miles: Number.isFinite(n) && n > 0 ? n : undefined,
+      notes,
+      ...location,
+    });
+    router.back();
+    router.push({ pathname: '/trail/[id]', params: { id: trail.id } });
+  };
+
+  return (
+    <View style={styles.screen}>
+      <StatusBar style={Platform.OS === 'ios' ? 'light' : 'dark'} />
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+          <Text style={styles.title} accessibilityRole="header">
+            Add a trail
+          </Text>
+
+          <HereMap location={location} locating={locating} onPin={pinLocation} />
+
+          <View style={styles.fields}>
+            <Field
+              label="Trail name"
+              value={name}
+              onChangeText={setName}
+              placeholder="Jewel Lake Boardwalk"
+              autoCapitalize="words"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => parkRef.current?.focus()}
+            />
+            <Field
+              ref={parkRef}
+              label="Park"
+              value={park}
+              onChangeText={setPark}
+              placeholder="Tilden Regional Park"
+              autoCapitalize="words"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => cityRef.current?.focus()}
+            />
+            <View style={styles.pair}>
+              <Field
+                ref={cityRef}
+                label="City"
+                containerStyle={styles.flex}
+                value={city}
+                onChangeText={setCity}
+                placeholder="Berkeley"
+                autoCapitalize="words"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => countyRef.current?.focus()}
+              />
+              <Field
+                ref={countyRef}
+                label="County"
+                containerStyle={styles.flex}
+                value={county}
+                onChangeText={setCounty}
+                placeholder="Alameda"
+                autoCapitalize="words"
+                returnKeyType="done"
+              />
+            </View>
+          </View>
+
+          {/* Everything below can be left for the first survey */}
+          <View style={styles.fields}>
+            <Text style={styles.caption} accessibilityRole="header">
+              Optional
+            </Text>
+            <View style={styles.group}>
+              <Text style={styles.label}>Main surface</Text>
+              <Chips options={[...SURFACES]} value={surface ?? undefined} onChange={v => setSurface((v ?? null) as (typeof SURFACES)[number] | null)} label="Main surface" clearable />
+            </View>
+            <Field
+              label="Length"
+              value={miles}
+              onChangeText={v => setMiles(v.replace(/[^\d.]/g, ''))}
+              placeholder="1.5"
+              keyboardType="decimal-pad"
+              containerStyle={styles.half}
+              right={<Text style={styles.unit}>mi</Text>}
+              accessibilityLabel="Length in miles"
+            />
+            <View style={styles.group}>
+              <Text style={styles.label}>Notes for BORP</Text>
+              <TextInput
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Where the trailhead is, how you found it…"
+                placeholderTextColor={colors.tertiary}
+                selectionColor="#747474"
+                multiline
+                style={styles.notes}
+                accessibilityLabel="Notes for BORP"
+              />
+            </View>
+          </View>
+        </ScrollView>
+
+        <Frost style={[styles.cta, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Button
+            label="Add trail"
+            disabled={!ready}
+            accessibilityHint={ready ? 'Adds it as not surveyed' : `Needs ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}`}
+            onPress={submit}
+            style={styles.ctaButton}
+          />
+        </Frost>
+      </KeyboardAvoidingView>
+
+      <RoundButton label="Close" onPress={() => router.back()} style={styles.close}>
+        <Close />
+      </RoundButton>
+    </View>
+  );
+}
+
+/**
+ * Where you're standing, on a map. Faded until you pin it; pinning pulls the veil back and drops a pin in
+ * the middle, with the place and coordinates under it.
+ */
+function HereMap({ location, locating, onPin }: { location: Coords | null; locating: boolean; onPin: () => void }) {
+  const veil = useSharedValue(1);
+  useEffect(() => {
+    veil.set(withTiming(location ? 0 : 1, { duration: 320, easing: Easing.out(Easing.quad) }));
+  }, [location, veil]);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }));
+  const place = location ? nearestPlace(location).place : null;
+
+  return (
+    <View style={styles.here}>
+      <View style={styles.map} accessible={!!location} accessibilityLabel={location ? `Trailhead pinned near ${place?.name}` : undefined}>
+        <Image source={HERE_MAP} style={styles.mapImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.veil, veilStyle]} pointerEvents="none" />
+        {location ? (
+          <Animated.View entering={ZoomIn.springify(spring.pop.duration).dampingRatio(spring.pop.dampingRatio)} style={styles.pin} pointerEvents="none">
+            <View style={styles.pinHead}>
+              <Icon name="pin" size={18} color={colors.white} strokeWidth={2} />
+            </View>
+            <View style={styles.pinTip} />
+          </Animated.View>
+        ) : (
+          <View style={styles.mapCenter}>
+            <Button label={locating ? 'Finding you…' : 'Pin the trailhead'} loading={locating} onPress={onPin} style={styles.pinButton} />
+          </View>
+        )}
+      </View>
+      {location ? (
+        <Animated.View entering={FadeIn.duration(220)} style={styles.hereRow}>
+          <View style={styles.flex}>
+            <Text style={styles.hereName}>Near {place?.name}</Text>
+            <Text style={styles.hereCoords}>{formatCoords(location)}</Text>
+          </View>
+          <Pressable onPress={onPin} hitSlop={10} accessibilityRole="button" accessibilityLabel="Pin the trailhead again where you are now">
+            <Text style={styles.link}>Re-pin</Text>
+          </Pressable>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const PIN = 36;
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  screen: { flex: 1, backgroundColor: colors.white },
+  // Modal sheet: content starts below the grabber area, leaving room for the close button
+  content: { paddingTop: 72, paddingHorizontal: GUTTER, paddingBottom: 40, gap: 32 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '600', letterSpacing: -0.4, color: colors.ink, marginBottom: -12 },
+  fields: { gap: 20 },
+  group: { gap: 8 },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { width: '50%' },
+  caption: { fontSize: 13, fontWeight: '600', color: colors.tertiary, marginBottom: -8 },
+  label: { fontSize: 14, fontWeight: '500', letterSpacing: 0.1, color: colors.ink },
+  unit: { fontSize: 15, color: colors.tertiary },
+  link: { fontSize: 15, fontWeight: '500', color: colors.navy },
+
+  here: { gap: 12 },
+  map: { height: 180, borderRadius: 16, overflow: 'hidden', backgroundColor: trailColors.mapLand },
+  // Centre the snapshot on the part with paths, not the edge of the image
+  mapImage: { position: 'absolute', left: -80, right: -80, top: -260, height: 720 },
+  veil: { backgroundColor: 'rgba(255,255,255,0.7)' },
+  mapCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  pinButton: { height: 48, borderRadius: 24, paddingHorizontal: 22, alignSelf: 'center' },
+  pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -PIN / 2, marginTop: -PIN - 6, alignItems: 'center' },
+  pinHead: {
+    width: PIN,
+    height: PIN,
+    borderRadius: PIN / 2,
+    backgroundColor: colors.navy,
+    borderWidth: 2.5,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  pinTip: { width: 3, height: 8, marginTop: -1, borderRadius: 1.5, backgroundColor: colors.navy },
+  hereRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  hereName: { fontSize: 17, fontWeight: '600', color: colors.ink },
+  hereCoords: { fontSize: 13, color: colors.tertiary, marginTop: 2, fontVariant: ['tabular-nums'] },
+
+  notes: {
+    minHeight: 96,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    fontSize: 15,
+    color: colors.ink,
+    textAlignVertical: 'top',
+    backgroundColor: colors.fill,
+    outlineWidth: 0,
+    outlineColor: 'transparent',
+  },
+
+  cta: { paddingTop: 12, paddingHorizontal: GUTTER, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  ctaButton: { height: 56, borderRadius: 28 },
+  close: { top: 16, right: 16 },
+});

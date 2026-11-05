@@ -1,0 +1,13 @@
+{
+  "_": "`keep` [\"*\"] takes every way in the cache file, [\"(unnamed)\"] the ones without a name (`cache` names another file, e.g. a wider unnamed-path query). Trailhead [lat, lng], search radius (m) and OSM name regex for fetch; `keep` = OSM way names that make up the route; optional `clipMiles` keeps only the stretch near the trailhead; `joinMiles` (default 0.05) bridges gaps between pieces.",
+  "jewel-lake": { "trailhead": [37.9104, -122.2667], "radius": 1500, "match": "Jewel Lake", "keep": ["Jewel Lake Trail"] },
+  "nimitz-way": { "trailhead": [37.9049, -122.2447], "radius": 6000, "match": "^Nimitz Way", "keep": ["Nimitz Way"] },
+  "point-pinole": { "trailhead": [37.9935, -122.3556], "radius": 3000, "match": "Bay View", "keep": ["Bay View Trail"] },
+  "crissy-field": { "trailhead": [37.8036, -122.4637], "radius": 2500, "match": "Promenade|Crissy Field", "keep": ["Golden Gate Promenade"] },
+  "lands-end": { "trailhead": [37.7801, -122.5111], "radius": 2500, "match": "Lands End|Coastal Trail", "keep": ["Lands End Trail", "Coastal Trail"], "clipMiles": 0.9 },
+  "lake-chabot": { "trailhead": [37.7183, -122.1049], "radius": 4000, "match": "West Shore", "keep": ["West Shore Trail"] },
+  "verna-dunshee": { "trailhead": [37.9276, -122.5781], "radius": 1500, "match": "Verna Dunshee", "keep": ["Verna Dunshee Trail"] },
+  "muir-woods": { "trailhead": [37.897, -122.5811], "radius": 2000, "match": "Main Trail|Redwood Creek", "keep": ["Redwood Creek Trail"], "clipMiles": 0.75, "joinMiles": 0.25 },
+  "coyote-hills": { "trailhead": [37.5547, -122.0868], "radius": 4000, "match": "Bayview|Bay View", "keep": ["Bayview Trail"] },
+  "quarry-lakes": { "trailhead": [37.5786, -122.0053], "radius": 2500, "match": ".", "keep": ["*"], "cache": "quarry-lakes-water" }
+}
