@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy,
   },
   // A darker fill rather than fading, so the label keeps its contrast while pressed
-  reminderButtonPressed: { backgroundColor: '#0b0c33' },
+  reminderButtonPressed: { backgroundColor: colors.navyPressed },
   reminderButtonText: { fontSize: 15, fontWeight: '600', color: colors.white },
   // 48pt square in the corner; the × itself lines up with the title
   reminderClose: { position: 'absolute', top: 4, right: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

@@ -28,7 +28,7 @@ export type Settings = {
 };
 
 /** How someone gets along a trail. Decides which readings matter to them and where their limits start. */
-export type Aid = 'manual' | 'power' | 'scooter' | 'walker' | 'cane' | 'walking' | 'bike';
+export type Aid = 'manual' | 'power' | 'scooter' | 'walker' | 'cane' | 'walking' | 'bike' | 'stroller' | 'other';
 
 /**
  * How the person goes on trails and their own limits, so trail pages compare readings with *theirs*
@@ -75,7 +75,12 @@ export const LIMIT_CHOICES: Record<Limit, { label: string; value: number }[]> = 
  * widths (manual and power chairs about 26 in, scooters and walkers about 24 in); a manual chair at the
  * steepest ramp the ADA allows; power chairs climb more but tip sideways sooner than they climb;
  * scooters tip easily; walkers are narrower than chairs; canes and crutches cope with more grade; walking
- * copes with most; bikes are about handlebar-wide and struggle up steep grades more than across tilts.
+ * copes with most; bikes are about handlebar-wide and struggle up steep grades more than across tilts;
+ * strollers are about 24 in across the wheels and push up most grades but tip sideways like a scooter;
+ * "Other" (they name it) starts at the guideline, the safe end, with a chair-like width.
+ * Ordered so each row of chips ends about the same distance from the edge (one long name + one short,
+ * then the three short ones): Manual wheelchair · Walker / Power wheelchair · Scooter / Cane or crutches ·
+ * Walking / Stroller · Bike · Other.
  * Always one of LIMIT_CHOICES, so a newcomer sees something chosen and can just save.
  */
 export const AIDS: {
@@ -87,13 +92,16 @@ export const AIDS: {
   measure?: string;
   start: Mobility;
 }[] = [
-  { key: 'walking', label: 'Walking', start: { aid: 'walking', grade: 12, cross: 8 } },
-  { key: 'bike', label: 'Bike', noun: 'bike', measure: 'Measure across the handlebars, end to end.', start: { aid: 'bike', width: 24, grade: 8.3, cross: 5 } },
-  { key: 'scooter', label: 'Scooter', noun: 'scooter', start: { aid: 'scooter', width: 24, grade: 8.3, cross: 2 } },
-  { key: 'manual', label: 'Manual chair', noun: 'chair', start: { aid: 'manual', width: 26, grade: 8.3, cross: 2 } },
-  { key: 'power', label: 'Power chair', noun: 'power chair', start: { aid: 'power', width: 26, grade: 12, cross: 5 } },
+  { key: 'manual', label: 'Manual wheelchair', noun: 'wheelchair', start: { aid: 'manual', width: 26, grade: 8.3, cross: 2 } },
   { key: 'walker', label: 'Walker', noun: 'walker', start: { aid: 'walker', width: 24, grade: 8.3, cross: 2 } },
+  { key: 'power', label: 'Power wheelchair', noun: 'power wheelchair', start: { aid: 'power', width: 26, grade: 12, cross: 5 } },
+  { key: 'scooter', label: 'Scooter', noun: 'scooter', start: { aid: 'scooter', width: 24, grade: 8.3, cross: 2 } },
   { key: 'cane', label: 'Cane or crutches', noun: 'cane or crutches', start: { aid: 'cane', grade: 12, cross: 5 } },
+  { key: 'walking', label: 'Walking', start: { aid: 'walking', grade: 12, cross: 8 } },
+  { key: 'stroller', label: 'Stroller', noun: 'stroller', measure: 'Measure across the wheels, at the widest point.', start: { aid: 'stroller', width: 24, grade: 8.3, cross: 2 } },
+  { key: 'bike', label: 'Bike', noun: 'bike', measure: 'Measure across the handlebars, end to end.', start: { aid: 'bike', width: 24, grade: 8.3, cross: 5 } },
+  // No noun: it's always called by the name they type
+  { key: 'other', label: 'Other', measure: 'Measure the widest point, side to side.', start: { aid: 'other', width: 26, grade: 8.3, cross: 2 } },
 ];
 
 export const aidOf = (key: Aid) => AIDS.find(a => a.key === key)!;

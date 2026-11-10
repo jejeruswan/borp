@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
@@ -23,6 +23,9 @@ import { RollingLoader } from './logo/rolling-loader';
 
 /* ---------- Screen shell: white, status bar, Borp header ---------- */
 
+/** Air under the bottom button: above the home indicator at rest, above the keyboard while typing. */
+export const BUTTON_GAP = 16;
+
 type ScreenProps = {
   /** "back" puts a caret on the left, "close" puts an × on the right (Figma 10/09). */
   nav?: 'back' | 'close';
@@ -32,7 +35,9 @@ type ScreenProps = {
 };
 
 export function AuthScreen({ nav = 'back', keyboard = false, children }: ScreenProps) {
-  const body = <View style={styles.body}>{children}</View>;
+  const { bottom } = useSafeAreaInsets();
+  // The bottom button clears the home indicator, the same height as on the welcome screen
+  const body = <View style={[styles.body, { paddingBottom: bottom + BUTTON_GAP }]}>{children}</View>;
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <StatusBar style="dark" />
@@ -41,7 +46,8 @@ export function AuthScreen({ nav = 'back', keyboard = false, children }: ScreenP
         <NavButton kind={nav} onPress={() => router.back()} />
       </View>
       {keyboard ? (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        // With the keyboard up the home-indicator room goes under the keys, so the button sits BUTTON_GAP above them
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={-bottom}>
           {body}
         </KeyboardAvoidingView>
       ) : (
@@ -80,6 +86,9 @@ export function Heading({ title, subtitle }: { title: string; subtitle: string }
 type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: 'primary' | 'soft';
+  /** regular: the auth screens' 47pt (Figma). large: 56pt, for the main action at the bottom of a screen
+   *  (Start survey, Save, Send) and capture actions: easy to hit with gloves on. */
+  size?: 'regular' | 'large';
   /** Shows the spinning-wheel loader and greys the button out. */
   loading?: boolean;
   icon?: ReactNode;
@@ -88,7 +97,7 @@ type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   style?: ViewStyle;
 };
 
-export function Button({ label, variant = 'primary', loading, disabled, icon, progress, style, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primary', size = 'regular', loading, disabled, icon, progress, style, ...rest }: ButtonProps) {
   const off = disabled || loading;
   const filling = off && !loading && progress !== undefined;
   return (
@@ -99,6 +108,7 @@ export function Button({ label, variant = 'primary', loading, disabled, icon, pr
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       style={({ pressed }) => [
         styles.button,
+        size === 'large' && styles.buttonLarge,
         variant === 'soft' && styles.buttonSoft,
         off && styles.buttonDisabled,
         filling && styles.buttonFilling,
@@ -173,7 +183,7 @@ export function Field({ label, readOnly, right, containerStyle, labelGap = 6, er
           ref={ref}
           editable={!readOnly}
           placeholderTextColor={colors.muted}
-          selectionColor="#747474"
+          selectionColor={colors.selection}
           accessibilityLabel={label}
           style={[type.input, styles.inputText, readOnly && styles.inputTextReadonly, right ? { paddingRight: 48 } : null, style]}
           {...input}
@@ -233,7 +243,7 @@ export function SearchBar({ icon = <MagnifyingGlass color={colors.secondary} />,
             value={value}
             onChangeText={onChangeText}
             placeholderTextColor={colors.secondary}
-            selectionColor="#747474"
+            selectionColor={colors.selection}
             returnKeyType="search"
             autoCorrect={false}
             accessibilityLabel={accessibilityLabel ?? input.placeholder}
@@ -256,7 +266,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.white },
   header: { height: HEADER_HEIGHT, justifyContent: 'center', alignItems: 'center' },
-  body: { flex: 1, paddingHorizontal: layout.gutter, paddingTop: layout.contentTop - HEADER_HEIGHT },
+  body: { flex: 1, paddingHorizontal: layout.authGutter, paddingTop: layout.contentTop - HEADER_HEIGHT },
   ink: { color: colors.ink },
   navButton: {
     position: 'absolute',
@@ -264,7 +274,7 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 30,
     backgroundColor: colors.white,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 4.7,
     shadowOffset: { width: 0, height: 0 },
@@ -284,13 +294,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
+  buttonLarge: { height: 56, borderRadius: 28 },
   buttonSoft: { backgroundColor: colors.soft },
   buttonDisabled: { backgroundColor: colors.disabled },
   // Waiting on steps: a light track that fills with the disabled grey
   buttonFilling: { backgroundColor: colors.fill, overflow: 'hidden' },
   progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.disabled },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.fill },
-  pillPressed: { backgroundColor: '#e8e8e8' },
+  pillPressed: { backgroundColor: colors.pressed },
   pillText: { fontSize: 15, fontWeight: '600', color: colors.ink },
   buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.9 },
   input: {
@@ -306,12 +317,12 @@ const styles = StyleSheet.create({
   errorText: { color: colors.error },
   // outlineWidth only affects web previews (removes the browser focus ring the design doesn't have)
   inputText: { height: '100%', paddingHorizontal: 16.5, color: colors.ink, outlineWidth: 0, outlineColor: 'transparent' },
-  inputTextReadonly: { color: 'rgba(0,0,0,0.39)' },
+  inputTextReadonly: { color: colors.tertiary },
   inputRight: { position: 'absolute', right: 11.5, top: 11.5 },
   // Filled rather than outlined, like the system search field
   searchBar: {
     height: 48,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: colors.fill,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',

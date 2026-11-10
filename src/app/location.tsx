@@ -6,14 +6,14 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import { StatusBar } from 'expo-status-bar';
 import { type NativeStackNavigationProp, router, useNavigation } from 'expo-router';
 
+import { ListRow, Section } from '@/components/list';
 import { Icon, LocateOff } from '@/components/trails/icons';
 import { SearchBar } from '@/components/ui';
 import { type Coords, PLACES, type Place, SUGGESTED_PLACE_IDS, milesBetween, searchPlaces } from '@/data/places';
 import { FAKE_LOCATION, useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
-import { colors } from '@/theme';
+import { GUTTER, colors } from '@/theme';
 
-const GUTTER = 24;
 // Address lookup uses the phone's geocoder, which web doesn't have; web can still pick a bundled place
 const CAN_SEARCH_ADDRESSES = Platform.OS !== 'web';
 const SUGGESTED = SUGGESTED_PLACE_IDS.map(id => PLACES.find(p => p.id === id)!);
@@ -171,17 +171,21 @@ export default function LocationScreen() {
             )}
 
             {recents.length ? (
-              <Section title="Recent">
-                {recents.map(p => (
-                  <Row key={p.id} title={p.name} detail={placeDetail(p)} selected={isSelected(p)} onPress={() => pick(p)} />
-                ))}
+              <Section title="Recent" gap={4} style={styles.section}>
+                <View>
+                  {recents.map(p => (
+                    <Row key={p.id} title={p.name} detail={placeDetail(p)} selected={isSelected(p)} onPress={() => pick(p)} />
+                  ))}
+                </View>
               </Section>
             ) : null}
 
-            <Section title="Suggested">
-              {SUGGESTED.filter(p => !recents.some(r => r.id === p.id)).map(p => (
-                <Row key={p.id} title={p.name} detail={placeDetail(p)} selected={isSelected(p)} onPress={() => pick(p)} />
-              ))}
+            <Section title="Suggested" gap={4} style={styles.section}>
+              <View>
+                {SUGGESTED.filter(p => !recents.some(r => r.id === p.id)).map(p => (
+                  <Row key={p.id} title={p.name} detail={placeDetail(p)} selected={isSelected(p)} onPress={() => pick(p)} />
+                ))}
+              </View>
             </Section>
           </>
         ) : (
@@ -229,17 +233,6 @@ function Highlight({ text, match }: { text: string; match: string }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
 type RowProps = {
   /** Only for actions; place rows are text. */
   icon?: ReactNode;
@@ -257,13 +250,13 @@ type RowProps = {
 function Row({ icon, title, label, titleColor = colors.ink, detail, selected, busy, trailing, onPress }: RowProps) {
   const spoken = label ?? (typeof title === 'string' ? title : '');
   return (
-    <Pressable
+    <ListRow
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
       accessibilityLabel={detail ? `${spoken}. ${detail}` : spoken}
       accessibilityState={{ selected: !!selected, busy: !!busy }}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+      style={styles.row}>
       {icon ? <View style={styles.rowIcon}>{busy ? <ActivityIndicator size="small" color={colors.navy} /> : icon}</View> : null}
       <View style={styles.rowText}>
         <Text style={[styles.rowTitle, { color: titleColor }]} numberOfLines={1}>
@@ -272,7 +265,7 @@ function Row({ icon, title, label, titleColor = colors.ink, detail, selected, bu
         {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       {selected ? <Icon name="check" size={20} color={colors.navy} strokeWidth={2.2} /> : trailing}
-    </Pressable>
+    </ListRow>
   );
 }
 
@@ -289,11 +282,9 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 40 },
   section: { marginTop: 24 },
-  sectionTitle: { fontSize: 13, fontWeight: '600', color: colors.secondary, marginBottom: 4 },
 
-  // Full-bleed so the pressed highlight runs edge to edge
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 10, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER },
-  rowPressed: { backgroundColor: '#f2f2f2' },
+  // A sheet of places to scan: a little tighter than a settings row
+  row: { paddingVertical: 10 },
   rowIcon: { width: 24, alignItems: 'center' },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 17, color: colors.ink },

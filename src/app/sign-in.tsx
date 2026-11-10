@@ -73,7 +73,7 @@ export default function SignInScreen() {
           }
         />
         <View style={styles.forgot}>
-          <TextLink label="Forgot password?" onPress={() => router.push({ pathname: '/check-email', params: { mode: 'reset' } })} />
+          <TextLink label="Forgot password?" onPress={() => router.push({ pathname: '/verify', params: { mode: 'reset' } })} />
         </View>
       </View>
       <View style={styles.spacer} />
@@ -82,7 +82,7 @@ export default function SignInScreen() {
         loading={checking}
         disabled={!password}
         onPress={submit}
-        style={styles.cta}
+       
       />
     </AuthScreen>
   );
@@ -92,5 +92,4 @@ const styles = StyleSheet.create({
   fields: { gap: 13 },
   forgot: { alignItems: 'flex-start' },
   spacer: { flex: 1 },
-  cta: { marginBottom: 12 },
 });

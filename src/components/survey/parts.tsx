@@ -4,15 +4,11 @@ import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
 
 import { Frost } from '@/components/glass';
-import { CaretLeft } from '@/components/icons';
+import { BackButton, BottomBar, barButtonTop } from '@/components/layout';
 import { Icon } from '@/components/trails/icons';
-import { RoundButton } from '@/components/trails/parts';
-import { colors } from '@/theme';
-
-export const GUTTER = 24;
+import { GUTTER, colors, type } from '@/theme';
 export const HAIR = { borderColor: colors.line, borderWidth: 0.5 } as const;
 export const STEPS = ['Get ready', 'At the trailhead', 'On the trail'] as const;
 
@@ -45,7 +41,7 @@ export function SurveyScreen({ step, eyebrow, title, subtitle, right, cta, child
         <View style={styles.heading}>
           {step ? <StepLabel step={step} /> : null}
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={type.title} accessibilityRole="header">
             {title}
           </Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -54,11 +50,9 @@ export function SurveyScreen({ step, eyebrow, title, subtitle, right, cta, child
       </ScrollView>
       {/* Frosts the page as it scrolls under the status bar */}
       <Frost style={[styles.statusBand, { height: insets.top }]} />
-      <RoundButton label="Back" onPress={() => router.back()} style={{ top: insets.top + 6, left: 16 }}>
-        <CaretLeft />
-      </RoundButton>
-      {right ? <View style={[styles.right, { top: insets.top + 6 }]}>{right}</View> : null}
-      <Frost style={[styles.cta, { paddingBottom: Math.max(insets.bottom, 16) }]}>{cta}</Frost>
+      <BackButton />
+      {right ? <View style={[styles.right, { top: barButtonTop(insets.top) }]}>{right}</View> : null}
+      <BottomBar>{cta}</BottomBar>
     </View>
   );
 }
@@ -75,25 +69,11 @@ export function StepLabel({ step }: { step: number }) {
   );
 }
 
-export function Section({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          {title}
-        </Text>
-        {aside ? <Text style={styles.faint}>{aside}</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Single-choice chips: big filled targets (gloves, sun), black once chosen. Tap the chosen one again to
  *  clear it when the parent allows it (passes undefined). `previous` marks the option the last survey
- *  picked with a black ring and a clock turning back, no caption: pick the same one and the glyph turns
- *  white inside the black fill ("still true"); pick another and the ringed one stays beside it, so the
- *  change shows at a glance. */
+ *  picked with a darker grey fill and a clock turning back, no ring (the black outline read heavy): pick
+ *  the same one and the glyph turns white inside the black fill ("still true"); pick another and the shaded
+ *  one stays beside it, so the change shows at a glance. The glyph keeps it from being grey alone. */
 export function Chips({
   options,
   value,
@@ -125,9 +105,37 @@ export function Chips({
             accessibilityState={{ checked: on }}
             accessibilityLabel={last ? `${o}, last survey's answer` : o}
             accessibilityHint={on && clearable ? 'Tap again to clear' : undefined}
-            style={({ pressed }) => [styles.chip, (icon || last) && styles.chipWithIcon, last && styles.chipLast, pressed && styles.chipPressed, on && styles.chipOn]}>
+            style={({ pressed }) => [
+              styles.chip,
+              (icon || last) && styles.chipWithIcon,
+              pressed && styles.chipPressed,
+              last && (pressed ? styles.chipLastPressed : styles.chipLast),
+              on && styles.chipOn,
+            ]}>
             {last ? <Icon name="history" size={16} color={on ? colors.white : colors.ink} strokeWidth={2} /> : null}
             {icon?.(o, on ? colors.white : colors.ink)}
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{o}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Pick any number: the same chips, each one toggles on and off. */
+export function MultiChips({ options, values, onChange }: { options: string[]; values: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <View style={styles.chips}>
+      {options.map(o => {
+        const on = values.includes(o);
+        return (
+          <Pressable
+            key={o}
+            onPress={() => onChange(on ? values.filter(v => v !== o) : [...values, o])}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={o}
+            style={({ pressed }) => [styles.chip, pressed && styles.chipPressed, on && styles.chipOn]}>
             <Text style={[styles.chipText, on && styles.chipTextOn]}>{o}</Text>
           </Pressable>
         );
@@ -149,32 +157,23 @@ const styles = StyleSheet.create({
   statusBand: { position: 'absolute', top: 0, left: 0, right: 0 },
   content: { paddingHorizontal: GUTTER, gap: 32 },
   heading: { gap: 4 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600', letterSpacing: -0.4, color: colors.ink },
   eyebrow: { fontSize: 13, fontWeight: '500', color: colors.secondary },
   subtitle: { fontSize: 15, lineHeight: 20, color: colors.secondary },
   right: { position: 'absolute', right: 16, width: 44, height: 44 }, // RoundButton is 44pt
-  faint: surveyStyles.faint,
-  pressed: surveyStyles.pressed,
 
   bars: { flexDirection: 'row', gap: 4, marginBottom: 12 },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.hairline },
   barOn: { backgroundColor: colors.ink },
 
-  // Same quiet caption as the trail page: the content under it is the headline
-  section: { gap: 8 },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  sectionTitle: { fontSize: 13, fontWeight: '600', color: colors.tertiary },
-
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.fill },
   // The icon's side gets a little less padding, so the pill still looks evenly padded
   chipWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12 },
-  // The ring sits inside the chip's size, so the ringed one doesn't stand taller than the rest
-  chipLast: { borderWidth: 1.5, borderColor: colors.ink, paddingLeft: 10.5, paddingRight: 14.5 },
-  chipPressed: { backgroundColor: '#e8e8e8' },
+  // The last survey's answer: a step darker than a pressed chip, so it never looks mid-tap
+  chipLast: { backgroundColor: colors.previous },
+  chipLastPressed: { backgroundColor: colors.previousPressed },
+  chipPressed: { backgroundColor: colors.pressed },
   chipOn: { backgroundColor: colors.ink },
   chipText: { fontSize: 15, fontWeight: '500', color: colors.ink },
   chipTextOn: { fontWeight: '600', color: colors.white },
-
-  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: GUTTER, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
 });

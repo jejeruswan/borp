@@ -61,7 +61,7 @@ const TRAILHEAD_LABEL: Record<TrailheadKey, string> = {
   parking: 'Parking',
   restroom: 'Restroom',
   sign: 'Trailhead sign',
-  water: 'Water',
+  water: 'Drinking water',
 };
 
 /** Everything the last survey flagged with a warning, trail conditions first. */
@@ -116,7 +116,7 @@ export const TRAILHEAD_QUESTIONS: TrailheadQuestion[] = [
   },
   {
     key: 'water',
-    label: 'Water',
+    label: 'Drinking water',
     question: 'Is there drinking water?',
     options: ['Seated height', 'Standing only', 'None', NOT_SURE],
     howTo: 'Seated height means the spout is no higher than 36 in and there’s knee space under the fountain.',

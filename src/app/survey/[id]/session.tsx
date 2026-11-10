@@ -8,7 +8,7 @@
 // re-check row or a spot to see where it is, and as you reach one a banner offers to pin it.
 // Leaving keeps everything on the phone (paused); the trail details screen then offers "Resume survey".
 // Finish is always in sight while recording (top right): it pauses and opens the wrap-up, where nothing is
-// sent until Send. Pause is the clock itself; paused, the capture buttons turn into Resume and Finish, and
+// sent until Send. Pause is the clock itself (tap again to resume); paused, the capture buttons turn into Resume and Finish, and
 // reaching the end of the trail pauses by itself. Coming back from the wrap-up stays paused (or opens the
 // pin tapped on the wrap-up map).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,10 +21,10 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from '
 
 import { Close, XSmall } from '@/components/icons';
 import { Frost, Glass } from '@/components/glass';
-import { RED, RecDot, StopSquare, TapToRecord } from '@/components/survey/media';
-import { GUTTER, surveyStyles } from '@/components/survey/parts';
+import { RecDot, StopSquare, TapToRecord } from '@/components/survey/media';
+import { surveyStyles } from '@/components/survey/parts';
 import { Checked, EvidenceStep, KindStep, MeasureStep, PinView, useKeyboardHeight } from '@/components/survey/pin-sheet';
-import { LAST_SURVEY, type MapPin, SessionMap, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
+import { type MapPin, SessionMap, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
 import { problemSpots } from '@/components/trails/access';
 import { Icon, type IconName } from '@/components/trails/icons';
@@ -33,7 +33,7 @@ import { Button } from '@/components/ui';
 import { PIN_KINDS, type PinKind, pinIcon, pinMark, recheckCoverage, recheckWas } from '@/data/survey';
 import { type Pin, type VoiceNote, formatElapsed, useElapsed, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors, spring } from '@/theme';
+import { GUTTER, colors, shadow, spring, type } from '@/theme';
 
 type SheetStep = 'kind' | 'measure' | 'evidence' | 'view';
 type Toast = { text: string; icon?: IconName; action?: { label: string; onPress: () => void } };
@@ -296,20 +296,20 @@ export default function SessionScreen() {
       <RoundButton label="Pause and exit" onPress={exit} style={{ top: insets.top + 6, left: 16 }}>
         <Close />
       </RoundButton>
-      {/* The clock is the pause button while recording, like a timer's Live Activity; paused, Resume is in the sheet */}
+      {/* The clock is the pause button, like a timer's Live Activity: ❚❚ while recording, ▶ once paused, so
+          the same spot resumes (Resume in the sheet does too) */}
       <View pointerEvents="box-none" style={[styles.statusWrap, { top: insets.top + 6 }]}>
-        <Glass radius={22} interactive={running} style={styles.status}>
+        <Glass radius={22} interactive style={styles.status}>
           <Pressable
-            onPress={pause}
-            disabled={!running}
+            onPress={running ? pause : resume}
             hitSlop={4}
-            accessibilityRole={running ? 'button' : undefined}
+            accessibilityRole="button"
             accessibilityLabel={`${running ? 'Recording' : 'Paused'}, ${formatElapsed(elapsed)}`}
-            accessibilityHint={running ? 'Pauses the survey' : undefined}
+            accessibilityHint={running ? 'Pauses the survey' : 'Resumes the survey'}
             style={({ pressed }) => [styles.statusInner, pressed && surveyStyles.pressed]}>
-            {running ? <RecDot /> : <Icon name="pause" size={14} color={colors.ink} strokeWidth={2.4} />}
+            {running ? <RecDot /> : null}
             <Text style={styles.statusText}>{running ? formatElapsed(elapsed) : `Paused · ${formatElapsed(elapsed)}`}</Text>
-            {running ? <Icon name="pause" size={18} color={colors.ink} strokeWidth={2.4} /> : null}
+            <Icon name={running ? 'pause' : 'play'} size={18} color={colors.ink} strokeWidth={2.4} />
           </Pressable>
         </Glass>
       </View>
@@ -453,7 +453,7 @@ export default function SessionScreen() {
                         shows what you found against last time, then sinks below the ones still to do */}
                     {recheck.some(r => !r.done) ? (
                       <Animated.View exiting={FadeOut.duration(160)}>
-                        <Text style={styles.caption}>Re-check first</Text>
+                        <Text style={[type.caption, styles.caption]}>Re-check first</Text>
                         {[...recheck.filter(r => !r.done), ...recheck.filter(r => r.done)].map((r, i) => {
                           const done = r.done;
                           const spot = done ? undefined : openSpots.find(s => s.key === r.key);
@@ -503,7 +503,7 @@ export default function SessionScreen() {
                     {/* The same pins as on the map, newest first; tapping one opens it there */}
                     {pins.length ? (
                       <View>
-                        <Text style={styles.caption}>Pins</Text>
+                        <Text style={[type.caption, styles.caption]}>Pins</Text>
                         {[...pins].reverse().map((p, i) => (
                           <PinRow key={p.id} pin={p} divider={i > 0} onPress={() => openPin(p.id)} />
                         ))}
@@ -559,7 +559,7 @@ function SpotGlyph({ icon, size = 26 }: { icon: IconName; size?: number }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: '#e9e9e9' },
+  screen: { flex: 1, backgroundColor: colors.pressed }, // the map's backdrop while it loads
 
   statusWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   status: { height: 44 },
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   coachText: { fontSize: 15, color: colors.secondary, marginTop: 1 },
   pinIt: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.ink },
   pinItText: { fontSize: 15, fontWeight: '600', color: colors.white },
-  spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: LAST_SURVEY },
+  spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lastSurvey },
 
   toast: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 12, paddingRight: 18, borderRadius: 16 },
   toastGlyph: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
@@ -591,10 +591,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -2 },
+    ...shadow.float,
+    shadowOffset: { width: 0, height: -2 }, // a sheet casts upward
     elevation: 8,
   },
   // Full-width drag/tap target around the grabber
@@ -609,7 +607,7 @@ const styles = StyleSheet.create({
   detailsScroll: { marginHorizontal: -GUTTER },
   details: { gap: 32, paddingBottom: 8, paddingHorizontal: GUTTER },
 
-  caption: { fontSize: 13, fontWeight: '600', color: colors.tertiary, marginBottom: 6 },
+  caption: { marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
   // Picked or pressed: full-bleed fill, like an iOS list row
   rowOn: { backgroundColor: colors.fill, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER },
@@ -620,13 +618,13 @@ const styles = StyleSheet.create({
   rowWas: { fontSize: 15, fontWeight: '400', color: colors.tertiary, fontVariant: ['tabular-nums'] },
   rowFound: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: colors.ink, fontVariant: ['tabular-nums'] },
 
-  recording: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#fdecea' },
-  recordingText: { flex: 1, fontSize: 15, fontWeight: '600', color: RED, fontVariant: ['tabular-nums'] },
+  recording: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.recordingTint },
+  recordingText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.recording, fontVariant: ['tabular-nums'] },
 
   // Main capture actions: 56pt
   actions: { flexDirection: 'row', gap: 10 },
   dropPin: { height: 56, borderRadius: 28 },
   mic: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
-  micRec: { backgroundColor: RED },
+  micRec: { backgroundColor: colors.recording },
   resume: { backgroundColor: colors.fill },
 });

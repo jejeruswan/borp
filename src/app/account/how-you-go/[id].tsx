@@ -2,6 +2,7 @@
 // walker, cane or crutches, walking, bike); that pre-picks typical limits, so a newcomer can just tap Save. Trail pages then
 // compare readings with the one in use instead of the general guideline, and drop the ones that don't apply
 // (no width for a cane or walking). An optional name tells two chairs apart. `new` adds one; any other id edits it.
+// Not listed? "Other" asks what it is instead, right under the choices, and that answer is its name.
 // Width is a fact they can find out (their chair's own width, from a tape measure or its label), so it's a
 // number with a ? for how to measure. Nobody knows their comfortable grade in percent, so slopes are three
 // plain choices: a word (Gentle, Steep…) over the slope drawn as the survey's Level line, with the number
@@ -17,7 +18,7 @@ import { Chips } from '@/components/survey/parts';
 import { AID_ICON, Icon, type IconName } from '@/components/trails/icons';
 import { Button, Field } from '@/components/ui';
 import { AIDS, LIMIT_CHOICES, type Mobility, aidName, aidOf, fmtLimit, useAccount } from '@/state/account';
-import { colors } from '@/theme';
+import { colors, overlay } from '@/theme';
 
 const QUESTIONS: { key: 'grade' | 'cross'; icon: IconName; label: string; unit: string; spoken: string }[] = [
   { key: 'grade', icon: 'slope', label: 'Steepest slope you can manage', unit: '%', spoken: 'percent grade' },
@@ -38,8 +39,10 @@ export default function AidScreen() {
     Haptics.selectionAsync();
     setDraft(aid.start);
   };
+  const other = draft?.aid === 'other';
+  const canSave = !!draft && (!other || !!name.trim());
   const save = () => {
-    if (!draft) return;
+    if (!draft || !canSave) return;
     saveAid({ ...draft, id: existing?.id ?? String(Date.now()), name: name.trim() || undefined });
     router.back();
   };
@@ -52,7 +55,15 @@ export default function AidScreen() {
   return (
     <SubScreen
       title={existing ? aidName(existing) : 'How you go on trails'}
-      cta={<Button label="Save" onPress={save} disabled={!draft} accessibilityHint={draft ? undefined : 'Choose how you go first'} style={styles.cta} />}>
+      cta={
+        <Button
+          label="Save"
+          onPress={save}
+          disabled={!canSave}
+          accessibilityHint={!draft ? 'Choose how you go first' : canSave ? undefined : 'Say what you use first'}
+          size="large"
+        />
+      }>
       <Chips
         label="How you go on trails"
         options={AIDS.map(a => a.label)}
@@ -68,11 +79,30 @@ export default function AidScreen() {
       {draft ? (
         // Keyed by the kind, so its own answers fade in when it changes
         <Animated.View key={draft.aid} entering={FadeIn.duration(220)} style={styles.form}>
-          {draft.width !== undefined ? <WidthQuestion noun={aidOf(draft.aid).noun ?? 'chair'} measure={aidOf(draft.aid).measure} value={draft.width} onChange={v => setDraft(d => d && { ...d, width: v })} /> : null}
+          {other ? (
+            <Field
+              label="What do you use?"
+              labelGap={8}
+              value={name}
+              onChangeText={setName}
+              placeholder="Hand cycle, trail chair…"
+              autoFocus={!existing}
+              autoCapitalize="sentences"
+              returnKeyType="done"
+            />
+          ) : null}
+          {draft.width !== undefined ? (
+            <WidthQuestion
+              label={other ? 'How wide is it?' : `How wide is your ${aidOf(draft.aid).noun ?? 'chair'}?`}
+              measure={aidOf(draft.aid).measure}
+              value={draft.width}
+              onChange={v => setDraft(d => d && { ...d, width: v })}
+            />
+          ) : null}
           {QUESTIONS.map(q => (
             <Question key={q.key} question={q} value={draft[q.key]!} onChange={v => setDraft(d => d && { ...d, [q.key]: v })} />
           ))}
-          <Field label="Name" labelGap={8} value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} autoCapitalize="sentences" returnKeyType="done" />
+          {other ? null : <Field label="Name" labelGap={8} value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} autoCapitalize="sentences" returnKeyType="done" />}
         </Animated.View>
       ) : null}
 
@@ -128,14 +158,13 @@ function Question({ question: q, value, onChange }: { question: (typeof QUESTION
 }
 
 /** How wide the chair (walker…) is: a number they can measure, so a stepper, starting at a typical width. */
-function WidthQuestion({ noun, measure, value, onChange }: { noun: string; measure?: string; value: number; onChange: (v: number) => void }) {
+function WidthQuestion({ label, measure, value, onChange }: { label: string; measure?: string; value: number; onChange: (v: number) => void }) {
   const [help, setHelp] = useState(false);
   const nudge = (d: number) => {
     const next = Math.min(40, Math.max(16, value + d));
     if (next !== value) Haptics.selectionAsync();
     onChange(next);
   };
-  const label = `How wide is your ${noun}?`;
   return (
     <View style={styles.question}>
       <View style={styles.head}>
@@ -197,7 +226,6 @@ function SlopeLine({ percent, on }: { percent: number; on: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  cta: { height: 56, borderRadius: 28 },
   pressed: { opacity: 0.6 },
   form: { gap: 32 },
   question: { gap: 12 },
@@ -208,22 +236,22 @@ const styles = StyleSheet.create({
   value: { fontSize: 32, fontWeight: '600', letterSpacing: -0.5, color: colors.ink, fontVariant: ['tabular-nums'] },
   unit: { fontSize: 17, fontWeight: '500', letterSpacing: 0, color: colors.secondary },
   step: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
-  stepPressed: { backgroundColor: '#e8e8e8' },
+  stepPressed: { backgroundColor: colors.pressed },
   stepOff: { opacity: 0.5 },
   stepGlyph: { fontSize: 26, color: colors.ink, marginTop: -2 },
   stepGlyphOff: { color: colors.tertiary },
   choices: { flexDirection: 'row', gap: 8 },
   // A box is fine here: it is the tap target
   choice: { flex: 1, minHeight: 76, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.fill },
-  choicePressed: { backgroundColor: '#e8e8e8' },
+  choicePressed: { backgroundColor: colors.pressed },
   choiceOn: { backgroundColor: colors.ink },
-  slope: { height: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  slopeLine: { width: '62%', height: 5, borderRadius: 2.5, backgroundColor: colors.ink },
+  slope: { height: 24, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  slopeLine: { width: '36%', height: 4, borderRadius: 2, backgroundColor: colors.ink },
   slopeLineOn: { backgroundColor: colors.white },
   choiceLabel: { fontSize: 15, lineHeight: 19, fontWeight: '500', color: colors.ink, textAlign: 'center' },
   choiceValue: { fontSize: 13, color: colors.secondary, fontVariant: ['tabular-nums'] },
   onText: { color: colors.white },
-  onValue: { color: 'rgba(255,255,255,0.7)' },
+  onValue: { color: overlay.textOnDark },
   quiet: { alignSelf: 'center', paddingVertical: 8 },
   removeText: { fontSize: 17, color: colors.error },
 });

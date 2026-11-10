@@ -9,8 +9,9 @@ import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-na
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { RED, RecDot, StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
-import { Chips, GUTTER, Section, SurveyScreen } from '@/components/survey/parts';
+import { Section, divider } from '@/components/list';
+import { RecDot, StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
+import { Chips, SurveyScreen } from '@/components/survey/parts';
 import { RouteOverview, sessionMap, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
 import { Icon } from '@/components/trails/icons';
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui';
 import { pinIcon, pinMark, recheckAnswers, recheckCoverage, recheckWas } from '@/data/survey';
 import { type Session, type VoiceNote, formatElapsed, useElapsed, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors } from '@/theme';
+import { GUTTER, colors } from '@/theme';
 
 /** Long enough for the wheel loader to read as "sending", short enough not to feel slow. */
 const SEND_MS = 900;
@@ -86,7 +87,7 @@ export default function WrapUpScreen() {
           progress={open.length ? answered / open.length : undefined}
           onPress={send}
           accessibilityHint={waiting ? 'Answer the questions from last time first' : 'Saves on your phone and sends when there’s signal'}
-          style={styles.ctaButton}
+          size="large"
         />
       }>
       <RouteOverview
@@ -103,7 +104,7 @@ export default function WrapUpScreen() {
         <Section title="From last time">
           <View>
             {open.map((r, i) => (
-              <View key={r.key} style={[styles.question, i > 0 && styles.divider]}>
+              <View key={r.key} style={[styles.question, i > 0 && divider]}>
                 <View style={styles.row} accessible accessibilityLabel={`${r.label}, last time ${r.was}`}>
                   <Icon name={r.icon} size={20} color={colors.secondary} strokeWidth={1.7} />
                   <Text style={styles.rowLabel}>{r.label}</Text>
@@ -151,7 +152,7 @@ export default function WrapUpScreen() {
             recording ? (
               <>
                 <RecDot />
-                <Text style={[styles.talkText, { color: RED }]}>{formatElapsed(ms)}</Text>
+                <Text style={[styles.talkText, { color: colors.recording }]}>{formatElapsed(ms)}</Text>
                 <View style={styles.talkStop}>
                   <StopSquare size={10} />
                 </View>
@@ -170,9 +171,6 @@ export default function WrapUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  ctaButton: { height: 56, borderRadius: 28 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-
   question: { gap: 4, paddingBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   rowLabel: { fontSize: 15, color: colors.ink },
@@ -180,8 +178,8 @@ const styles = StyleSheet.create({
 
   note: { minHeight: 96, padding: 14, borderRadius: 14, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', backgroundColor: colors.fill },
   talk: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, backgroundColor: colors.fill },
-  talkRec: { backgroundColor: '#fdecea' },
+  talkRec: { backgroundColor: colors.recordingTint },
   talkPressed: { opacity: 0.6 },
-  talkStop: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: RED },
+  talkStop: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.recording },
   talkText: { fontSize: 15, fontWeight: '500', color: colors.ink, fontVariant: ['tabular-nums'] },
 });

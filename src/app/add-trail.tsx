@@ -12,17 +12,34 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { Frost } from '@/components/glass';
 import { Close } from '@/components/icons';
-import { Chips } from '@/components/survey/parts';
+import { MultiChips } from '@/components/survey/parts';
 import { Icon } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
 import { Button, Field, type TextInputRef } from '@/components/ui';
 import { type Coords, formatCoords, nearestPlace } from '@/data/places';
 import { useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
-import { colors, spring, trailColors } from '@/theme';
+import { colors, overlay, shadow, spring, trailColors } from '@/theme';
 
 const GUTTER = 24;
-const SURFACES = ['Paved', 'Boardwalk', 'Gravel', 'Packed dirt', 'Mixed'] as const;
+// Pick every one the trail has (no "Mixed": picking two says it). "Other" opens a field for anything not listed
+const SURFACES = ['Paved', 'Boardwalk', 'Gravel', 'Packed dirt'] as const;
+const OTHER = 'Other';
+// Behind the ? by "Surface": what each one is underfoot or under a wheel, so people pick the same word for the same ground
+const SURFACE_HELP: Record<(typeof SURFACES)[number], string> = {
+  Paved: 'Asphalt or concrete. Smooth and firm, wet or dry.',
+  Boardwalk: 'Wooden planks, often raised over wet ground. Watch for gaps between boards.',
+  Gravel: 'Loose small stones. Wheels can sink or skid.',
+  'Packed dirt': 'Firm, packed earth. Can turn muddy or rutted after rain.',
+};
+
+/** "Boardwalk, gravel, wood chips": one line like the trail data, capital only at the start. */
+function surfaceLine(picked: string[], other: string) {
+  const all = [...picked.filter(p => p !== OTHER), ...(picked.includes(OTHER) ? other.split(',') : [])].map(p => p.trim()).filter(Boolean);
+  if (!all.length) return 'Not recorded';
+  const line = all.map((p, i) => (i ? p[0].toLowerCase() + p.slice(1) : p)).join(', ');
+  return line[0].toUpperCase() + line.slice(1);
+}
 const FAKE_LOCATE_MS = 1100;
 // Prototype: stands in for the phone's GPS reading when you haven't shared your location
 const FAKE_LOCATION: Coords = { lat: 37.8716, lng: -122.2727 };
@@ -40,8 +57,10 @@ export default function AddTrailScreen() {
   const [city, setCity] = useState('');
   const [county, setCounty] = useState('');
   const [miles, setMiles] = useState('');
-  const [surface, setSurface] = useState<(typeof SURFACES)[number] | null>(null);
+  const [surfaces, setSurfaces] = useState<string[]>([]);
+  const [otherSurface, setOtherSurface] = useState('');
   const [notes, setNotes] = useState('');
+  const [surfaceHelp, setSurfaceHelp] = useState(false);
   const [locating, setLocating] = useState(false);
   const [location, setLocation] = useState<Coords | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -77,7 +96,7 @@ export default function AddTrailScreen() {
       park,
       city,
       county,
-      surface: surface ?? 'Not recorded',
+      surface: surfaceLine(surfaces, otherSurface),
       miles: Number.isFinite(n) && n > 0 ? n : undefined,
       notes,
       ...location,
@@ -151,8 +170,42 @@ export default function AddTrailScreen() {
               Optional
             </Text>
             <View style={styles.group}>
-              <Text style={styles.label}>Main surface</Text>
-              <Chips options={[...SURFACES]} value={surface ?? undefined} onChange={v => setSurface((v ?? null) as (typeof SURFACES)[number] | null)} label="Main surface" clearable />
+              <View style={styles.labelRow}>
+                <Text style={styles.label}>Surface</Text>
+                <Pressable
+                  onPress={() => setSurfaceHelp(h => !h)}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel="What each surface means"
+                  accessibilityState={{ expanded: surfaceHelp }}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  <Icon name="help" size={18} color={surfaceHelp ? colors.navy : colors.tertiary} strokeWidth={1.8} />
+                </Pressable>
+              </View>
+              {surfaceHelp ? (
+                <Animated.View entering={FadeIn.duration(200)} style={styles.help}>
+                  {SURFACES.map(k => (
+                    <Text key={k} style={styles.helpText}>
+                      <Text style={styles.helpName}>{k} </Text>
+                      {SURFACE_HELP[k]}
+                    </Text>
+                  ))}
+                </Animated.View>
+              ) : null}
+              <MultiChips options={[...SURFACES, OTHER]} values={surfaces} onChange={setSurfaces} />
+              {surfaces.includes(OTHER) ? (
+                <Animated.View entering={FadeIn.duration(200)}>
+                  <Field
+                    value={otherSurface}
+                    onChangeText={setOtherSurface}
+                    placeholder="Sand, wood chips…"
+                    accessibilityLabel="Other surface"
+                    autoFocus
+                    autoCapitalize="sentences"
+                    returnKeyType="done"
+                  />
+                </Animated.View>
+              ) : null}
             </View>
             <Field
               label="Length"
@@ -171,7 +224,7 @@ export default function AddTrailScreen() {
                 onChangeText={setNotes}
                 placeholder="Where the trailhead is, how you found it…"
                 placeholderTextColor={colors.tertiary}
-                selectionColor="#747474"
+                selectionColor={colors.selection}
                 multiline
                 style={styles.notes}
                 accessibilityLabel="Notes for BORP"
@@ -257,6 +310,11 @@ const styles = StyleSheet.create({
   half: { width: '50%' },
   caption: { fontSize: 13, fontWeight: '600', color: colors.tertiary, marginBottom: -8 },
   label: { fontSize: 14, fontWeight: '500', letterSpacing: 0.1, color: colors.ink },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pressed: { opacity: 0.6 },
+  help: { gap: 6, marginBottom: 4 },
+  helpText: { fontSize: 15, lineHeight: 21, color: colors.secondary },
+  helpName: { fontWeight: '600', color: colors.ink },
   unit: { fontSize: 15, color: colors.tertiary },
   link: { fontSize: 15, fontWeight: '500', color: colors.navy },
 
@@ -264,7 +322,7 @@ const styles = StyleSheet.create({
   map: { height: 180, borderRadius: 16, overflow: 'hidden', backgroundColor: trailColors.mapLand },
   // Centre the snapshot on the part with paths, not the edge of the image
   mapImage: { position: 'absolute', left: -80, right: -80, top: -260, height: 720 },
-  veil: { backgroundColor: 'rgba(255,255,255,0.7)' },
+  veil: { backgroundColor: overlay.veil },
   mapCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   pinButton: { height: 48, borderRadius: 24, paddingHorizontal: 22, alignSelf: 'center' },
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -PIN / 2, marginTop: -PIN - 6, alignItems: 'center' },
@@ -277,10 +335,7 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    ...shadow.pin,
   },
   pinTip: { width: 3, height: 8, marginTop: -1, borderRadius: 1.5, backgroundColor: colors.navy },
   hereRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

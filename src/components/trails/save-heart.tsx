@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 
 import { Glass } from '@/components/glass';
 import { useAccount } from '@/state/account';
-import { colors } from '@/theme';
+import { colors, overlay } from '@/theme';
 import { Heart } from './icons';
 
 /** Saved state for one trail, with the pop and haptic. Shared so a card can offer it as a VoiceOver action too. */
@@ -48,7 +48,7 @@ export function PhotoHeart({ save, accessible = true, style }: { save: Save; acc
       // Shrinks rather than fades: a fading blur renders badly on iOS
       style={({ pressed }) => [styles.photoHit, style, pressed && styles.photoPressed]}>
       <Animated.View style={[styles.photoHeart, save.popStyle]}>
-        <Heart size={26} color={colors.white} strokeWidth={2} fill={save.on ? colors.heart : 'rgba(0,0,0,0.35)'} />
+        <Heart size={26} color={colors.white} strokeWidth={2} fill={save.on ? colors.heart : overlay.scrim} />
       </Animated.View>
     </Pressable>
   );
@@ -81,8 +81,8 @@ const styles = StyleSheet.create({
   // A drop shadow keeps the outline visible on bright photos. iOS shades the heart's own shape (the view has
   // no background); elsewhere the box would cast a square shadow, so Android and web use a filter instead.
   photoHeart: Platform.select({
-    ios: { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-    default: { filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: 3, color: 'rgba(0,0,0,0.45)' } }] },
+    ios: { shadowColor: colors.shadow, shadowOpacity: 0.45, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+    default: { filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: 3, color: overlay.glyphShadow } }] },
   }),
   glassHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { SubScreen } from '@/components/account/parts';
+import { divider } from '@/components/list';
 import { keyReadings } from '@/components/trails/access';
 import { GradeChart } from '@/components/trails/grade-chart';
 import { Icon } from '@/components/trails/icons';
@@ -25,7 +26,7 @@ export default function TrailAccessScreen() {
 
       <View>
         {path.map((c, i) => (
-          <View key={c.label} style={[styles.row, i > 0 && styles.divider]} accessible accessibilityLabel={`${c.label}: ${c.value}${c.note ? `, ${c.note}` : ''}`}>
+          <View key={c.label} style={[styles.row, i > 0 && divider]} accessible accessibilityLabel={`${c.label}: ${c.value}${c.note ? `, ${c.note}` : ''}`}>
             <Icon name={c.icon} size={24} color={colors.ink} strokeWidth={1.5} />
             <View style={styles.flex}>
               <Text style={styles.rowTitle}>{c.value}</Text>
@@ -40,7 +41,6 @@ export default function TrailAccessScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
   rowTitle: { fontSize: 16, color: colors.ink },
   rowDetail: { fontSize: 14, color: colors.secondary, marginTop: 2 },

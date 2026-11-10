@@ -8,7 +8,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import Svg, { Circle } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { Section, SurveyScreen } from '@/components/survey/parts';
+import { Section, divider } from '@/components/list';
+import { SurveyScreen } from '@/components/survey/parts';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
 import { TrailSnapshot } from '@/components/trails/trail-image';
@@ -17,7 +18,7 @@ import { CAPTURE, GEAR, OFFLINE_PACK_MB, recheckItems } from '@/data/survey';
 import type { Trail } from '@/data/trails';
 import { useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors, trailColors } from '@/theme';
+import { colors, overlay, trailColors } from '@/theme';
 
 export default function GetReadyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,7 +35,7 @@ export default function GetReadyScreen() {
           <Icon name="help" size={24} color={colors.stone} strokeWidth={1.8} />
         </RoundButton>
       }
-      cta={<Button label="I’m at the trailhead" onPress={() => router.push({ pathname: '/survey/[id]/trailhead', params: { id } })} style={styles.ctaButton} />}>
+      cta={<Button label="I’m at the trailhead" onPress={() => router.push({ pathname: '/survey/[id]/trailhead', params: { id } })} size="large" />}>
       <OfflineMap trail={trail} />
       <Gear />
       <WhatToCheck trail={trail} />
@@ -96,7 +97,7 @@ function ProgressRing({ progress, size = 30 }: { progress: number; size?: number
   return (
     <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(21,23,82,0.15)" strokeWidth={3} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.navyFaint} strokeWidth={3} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.navy} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${c * progress} ${c}`} />
       </Svg>
     </View>
@@ -119,7 +120,7 @@ function Gear() {
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
               accessibilityLabel={g.detail ? `${g.label}, ${g.detail}` : g.label}
-              style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && styles.pressed]}>
+              style={({ pressed }) => [styles.row, i > 0 && divider, pressed && styles.pressed]}>
               <Icon name={g.icon} size={20} color={colors.secondary} strokeWidth={1.7} />
               <View style={styles.flex}>
                 <Text style={[styles.rowTitle, on && styles.done]}>{g.label}</Text>
@@ -165,9 +166,9 @@ function WhatToCheck({ trail }: { trail: Trail }) {
   );
 }
 
-function Row({ icon, title, detail, divider }: { icon: IconName; title: string; detail?: string; divider: boolean }) {
+function Row({ icon, title, detail, divider: line }: { icon: IconName; title: string; detail?: string; divider: boolean }) {
   return (
-    <View style={[styles.row, divider && styles.divider]} accessible accessibilityLabel={detail ? `${title}, ${detail}` : title}>
+    <View style={[styles.row, line && divider]} accessible accessibilityLabel={detail ? `${title}, ${detail}` : title}>
       <Icon name={icon} size={20} color={colors.secondary} strokeWidth={1.7} />
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>
@@ -180,14 +181,12 @@ function Row({ icon, title, detail, divider }: { icon: IconName; title: string; 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.12)' },
   detail: { fontSize: 14, color: colors.secondary, marginTop: 2, fontVariant: ['tabular-nums'] },
-  ctaButton: { height: 56, borderRadius: 28 },
 
   offline: { gap: 14 },
   map: { height: 156, borderRadius: 16, overflow: 'hidden', backgroundColor: trailColors.mapLand },
   // Not downloaded yet: the map is there but faded back
-  veil: { position: 'absolute', top: 0, bottom: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.68)' },
+  veil: { position: 'absolute', top: 0, bottom: 0, right: 0, backgroundColor: overlay.veil },
   offlineRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   offlineTitle: { fontSize: 17, fontWeight: '600', color: colors.ink },
   doneMark: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
@@ -196,6 +195,6 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 16, color: colors.ink },
   // Packed: struck through and greyed, like a ticked reminder
   done: { color: colors.tertiary, textDecorationLine: 'line-through' },
-  box: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.quaternary, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.navy, borderColor: colors.navy },
 });

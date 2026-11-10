@@ -9,16 +9,16 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 
-import { Frost } from '@/components/glass';
+import { BottomBar } from '@/components/layout';
+import { Section } from '@/components/list';
 import { RollingLoader } from '@/components/logo/rolling-loader';
-import { GUTTER, Section } from '@/components/survey/parts';
 import { NextSteps, Stats } from '@/components/survey/summary';
 import { Icon } from '@/components/trails/icons';
 import { Button } from '@/components/ui';
 import { useAccount } from '@/state/account';
 import { formatElapsed, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors, spring } from '@/theme';
+import { GUTTER, colors, spring, type } from '@/theme';
 
 export default function SentScreen() {
   const { id, sub: subId } = useLocalSearchParams<{ id: string; sub: string }>();
@@ -70,7 +70,7 @@ export default function SentScreen() {
               </Animated.View>
             )}
           </View>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={[type.title, styles.center]} accessibilityRole="header">
             {waiting ? 'Saved on your phone' : `Thanks, ${first}!`}
           </Text>
           <Text style={styles.subtitle}>{waiting ? trail.name : `Your survey of ${trail.name} is with BORP.`}</Text>
@@ -93,12 +93,12 @@ export default function SentScreen() {
         </Animated.View>
       </ScrollView>
 
-      <Frost style={[styles.cta, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Button label="Done" onPress={done} style={styles.ctaButton} />
+      <BottomBar style={styles.cta}>
+        <Button label="Done" size="large" onPress={done} />
         <Pressable onPress={openInProfile} hitSlop={8} accessibilityRole="button" style={styles.link}>
           <Text style={styles.linkText}>See it in your profile</Text>
         </Pressable>
-      </Frost>
+      </BottomBar>
     </View>
   );
 }
@@ -112,10 +112,10 @@ const styles = StyleSheet.create({
   mark: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   // Navy, not green: the shape says "done", the one accent says it's ours
   check: { width: MARK, height: MARK, borderRadius: MARK / 2, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600', letterSpacing: -0.4, color: colors.ink, textAlign: 'center' },
+  center: { textAlign: 'center' },
   subtitle: { fontSize: 15, lineHeight: 21, color: colors.secondary, textAlign: 'center', maxWidth: 320 },
-  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: GUTTER, gap: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  ctaButton: { height: 56, borderRadius: 28 },
+  // The link under Done sits close: it's the quieter way out
+  cta: { gap: 4 },
   link: { alignSelf: 'center', height: 44, justifyContent: 'center', paddingHorizontal: 16 },
   linkText: { fontSize: 15, fontWeight: '500', color: colors.navy },
 });

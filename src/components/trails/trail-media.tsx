@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 
 import { trailPhotos } from '@/data/trail-photos';
 import type { Trail } from '@/data/trails';
-import { colors, trailColors } from '@/theme';
+import { colors, shadow, trailColors } from '@/theme';
 import { PhotoPager, type PhotoPagerState } from './photo-pager';
 import { TrailSnapshot } from './trail-image';
 
@@ -112,11 +112,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     backgroundColor: colors.white,
     padding: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    ...shadow.raised,
   },
   insetClip: { flex: 1, overflow: 'hidden', backgroundColor: trailColors.mapLand },
   insetPressed: { opacity: 0.8 },
@@ -129,11 +125,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     backgroundColor: colors.white,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    ...shadow.raised,
   },
   labelText: { fontSize: 13, fontWeight: '600', color: colors.ink, letterSpacing: 0.1 },
 });

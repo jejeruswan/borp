@@ -2,7 +2,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Aid } from '@/state/account';
-import { colors, trailColors } from '@/theme';
+import { colors } from '@/theme';
 
 export type IconName =
   | 'search' | 'pin' | 'locate' | 'recent' | 'history' | 'trails' | 'surveys'
@@ -12,7 +12,7 @@ export type IconName =
   | 'flag' | 'trash' | 'edit' | 'level' | 'back' | 'image' | 'sort'
   | 'gear' | 'person' | 'next' | 'bell' | 'signOut' | 'upload' | 'lock' | 'eye' | 'storage' | 'book' | 'send' | 'check' | 'mail'
   | 'wheelchair' | 'directions' | 'plus' | 'x' | 'exclaim'
-  | 'manualChair' | 'powerChair' | 'scooter' | 'walker' | 'cane' | 'walking' | 'bike';
+  | 'manualChair' | 'powerChair' | 'scooter' | 'walker' | 'cane' | 'walking' | 'bike' | 'stroller' | 'more';
 
 type Shape = { d?: string; circle?: [number, number, number] };
 
@@ -86,6 +86,10 @@ const SHAPES: Record<IconName, Shape[]> = {
   cane: [{ d: 'M8 9V8a4 4 0 0 1 8 0v13' }],
   walking: [{ circle: [13, 4.5, 1.75] }, { d: 'M12.5 8.5 11 14.5l-3 6.5M11 14.5l2.5 2.5 1 4M12.5 8.5l-3.5 2-1 3M12.5 8.5l2 3 3 1' }],
   bike: [{ circle: [5.5, 16, 3.5] }, { circle: [18.5, 16, 3.5] }, { d: 'M5.5 16 9 9.5h7M9 9.5l3 6.5 4-6.5 2.5 6M7.5 7.5h3M14.5 6.5h2l-.5 3' }],
+  // A pram: hood over the basket, the handle back at the pushing end
+  stroller: [{ circle: [8, 19.5, 1.5] }, { circle: [17.5, 19.5, 1.5] }, { d: 'M6 10.5h13a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z' }, { d: 'M6 10.5A6.5 6.5 0 0 1 12.5 4v6.5' }, { d: 'M6 10.5 3.5 6H2M10 15.5 8.8 18M15 15.5l1.4 2.5' }],
+  // "Other": something they named themselves (iOS's ellipsis)
+  more: [{ circle: [5.5, 12, 1.1] }, { circle: [12, 12, 1.1] }, { circle: [18.5, 12, 1.1] }],
 };
 
 /** The glyph for each way of going on trails. */
@@ -97,6 +101,8 @@ export const AID_ICON: Record<Aid, IconName> = {
   cane: 'cane',
   walking: 'walking',
   bike: 'bike',
+  stroller: 'stroller',
+  other: 'more',
 };
 
 /**
@@ -156,17 +162,6 @@ export function LocateOff({ size = 20, color = colors.stone, knockout = colors.w
       <Path d={SHAPES.locate[0].d} stroke={color} {...common} />
       <Path d="M3.5 3.5 20.5 20.5" stroke={knockout} {...common} strokeWidth={strokeWidth + 3} />
       <Path d="M3.5 3.5 20.5 20.5" stroke={color} {...common} />
-    </Svg>
-  );
-}
-
-/** Filled amber warning triangle, the "check this" counterpart to CheckCircle. */
-export function WarnMark({ size = 16 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityLabel="Check this">
-      <Path d="M8 1.6 15 14H1z" fill={trailColors.amber} stroke={trailColors.amber} strokeWidth={1.4} strokeLinejoin="round" />
-      <Path d="M8 6v3.6" stroke={colors.white} strokeWidth={1.5} strokeLinecap="round" />
-      <Circle cx={8} cy={11.8} r={0.85} fill={colors.white} />
     </Svg>
   );
 }

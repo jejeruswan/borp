@@ -6,14 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { CaretLeft } from '@/components/icons';
-import { GUTTER, HAIR, surveyStyles } from '@/components/survey/parts';
+import { BackButton } from '@/components/layout';
+import { HAIR, surveyStyles } from '@/components/survey/parts';
 import { Icon } from '@/components/trails/icons';
-import { RoundButton } from '@/components/trails/parts';
 import { Button } from '@/components/ui';
 import { PRIMER, type PrimerCard } from '@/data/survey';
 import { useSurvey } from '@/state/survey';
-import { colors } from '@/theme';
+import { GUTTER, colors, type } from '@/theme';
 
 export default function PrimerScreen() {
   // review = opened again from Get ready, so finishing goes back instead of forward
@@ -51,9 +50,7 @@ export default function PrimerScreen() {
         ))}
       </ScrollView>
 
-      <RoundButton label="Back" onPress={() => router.back()} style={{ top: insets.top + 6, left: 16 }}>
-        <CaretLeft />
-      </RoundButton>
+      <BackButton />
       {!last ? (
         <Pressable onPress={finish} hitSlop={10} accessibilityRole="button" style={[styles.skip, { top: insets.top + 14 }]}>
           <Text style={styles.skipText}>Skip</Text>
@@ -78,7 +75,7 @@ function Card({ card }: { card: PrimerCard }) {
       <View style={styles.art}>
         <Icon name={card.icon} size={44} color={colors.navy} strokeWidth={1.4} />
       </View>
-      <Text style={styles.title} accessibilityRole="header">
+      <Text style={type.title} accessibilityRole="header">
         {card.title}
       </Text>
       <Text style={styles.body}>{card.body}</Text>
@@ -103,8 +100,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: GUTTER, paddingBottom: 160 },
   card: { gap: 14 },
   art: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  title: { fontSize: 28, fontWeight: '600', color: colors.ink },
-  body: { fontSize: 16, lineHeight: 24, color: 'rgba(0,0,0,0.7)' },
+  body: { fontSize: 16, lineHeight: 24, color: colors.secondary },
   standards: { marginTop: 10, paddingHorizontal: 14, borderRadius: 14, ...HAIR },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   rowDivider: { borderTopWidth: 0.5, borderTopColor: colors.line },

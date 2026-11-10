@@ -8,11 +8,10 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
 
 import { useLocation } from '@/state/location';
-import { colors } from '@/theme';
+import { colors, ios, overlay } from '@/theme';
 
 // Same wording as the real prompt (app.json › expo-location › locationWhenInUsePermission)
 const REASON = 'BORP uses your location to show the trails closest to you and to pin new trailheads.';
-const IOS_BLUE = '#0a84ff';
 
 // iOS alerts pop in slightly large and settle
 const popIn = new Keyframe({
@@ -66,20 +65,20 @@ function MiniMap() {
   return (
     <View style={styles.map} accessible accessibilityLabel="Map preview of your approximate location">
       <Svg width="100%" height="100%" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
-        <Rect width={240} height={120} fill="#eef0eb" />
-        <Path d="M0 40 C60 34 120 50 240 30" stroke="#ffffff" strokeWidth={7} fill="none" />
-        <Path d="M0 92 L240 78" stroke="#ffffff" strokeWidth={5} fill="none" />
-        <Path d="M70 0 L92 120" stroke="#ffffff" strokeWidth={5} fill="none" />
-        <Path d="M168 0 C160 40 176 80 160 120" stroke="#fde7a7" strokeWidth={8} fill="none" />
-        <Path d="M20 0 L30 120M130 0 L120 120M210 0 L216 120" stroke="#ffffff" strokeWidth={3} fill="none" />
-        <Rect x={182} y={46} width={44} height={24} rx={6} fill="#d8ead0" />
-        <Circle cx={124} cy={62} r={22} fill={IOS_BLUE} opacity={0.14} />
-        <Circle cx={124} cy={62} r={8} fill="#ffffff" />
-        <Circle cx={124} cy={62} r={5.5} fill={IOS_BLUE} />
+        <Rect width={240} height={120} fill={ios.mapLand} />
+        <Path d="M0 40 C60 34 120 50 240 30" stroke={colors.white} strokeWidth={7} fill="none" />
+        <Path d="M0 92 L240 78" stroke={colors.white} strokeWidth={5} fill="none" />
+        <Path d="M70 0 L92 120" stroke={colors.white} strokeWidth={5} fill="none" />
+        <Path d="M168 0 C160 40 176 80 160 120" stroke={ios.mapHighway} strokeWidth={8} fill="none" />
+        <Path d="M20 0 L30 120M130 0 L120 120M210 0 L216 120" stroke={colors.white} strokeWidth={3} fill="none" />
+        <Rect x={182} y={46} width={44} height={24} rx={6} fill={ios.mapPark} />
+        <Circle cx={124} cy={62} r={22} fill={ios.blue} opacity={0.14} />
+        <Circle cx={124} cy={62} r={8} fill={colors.white} />
+        <Circle cx={124} cy={62} r={5.5} fill={ios.blue} />
       </Svg>
       <View style={styles.precise}>
         <Svg width={10} height={10} viewBox="0 0 24 24">
-          <Path d="M20.5 3.5 3.5 10.6l7.4 2.5 2.5 7.4z" fill={IOS_BLUE} />
+          <Path d="M20.5 3.5 3.5 10.6l7.4 2.5 2.5 7.4z" fill={ios.blue} />
         </Svg>
         <Text style={styles.preciseText}>Precise: On</Text>
       </View>
@@ -88,14 +87,14 @@ function MiniMap() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'center', justifyContent: 'center', padding: 40 },
+  backdrop: { flex: 1, backgroundColor: overlay.backdrop, alignItems: 'center', justifyContent: 'center', padding: 40 },
   alert: {
     width: 290,
     borderRadius: 30,
-    backgroundColor: '#f6f6f6',
+    backgroundColor: ios.alert,
     padding: 18,
     gap: 14,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.18,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 10 },
@@ -103,7 +102,7 @@ const styles = StyleSheet.create({
   },
   copy: { gap: 6, paddingHorizontal: 4, paddingTop: 4 },
   title: { fontSize: 17, fontWeight: '600', color: colors.ink, textAlign: 'center' },
-  message: { fontSize: 13, lineHeight: 18, color: 'rgba(0,0,0,0.75)', textAlign: 'center' },
+  message: { fontSize: 13, lineHeight: 18, color: ios.alertText, textAlign: 'center' },
 
   map: { height: 120, borderRadius: 16, overflow: 'hidden' },
   precise: {
@@ -116,12 +115,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: ios.badge,
   },
-  preciseText: { fontSize: 11, fontWeight: '600', color: IOS_BLUE },
+  preciseText: { fontSize: 11, fontWeight: '600', color: ios.blue },
 
   buttons: { gap: 8 },
-  button: { height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(120,120,128,0.14)' },
-  buttonPressed: { backgroundColor: 'rgba(120,120,128,0.26)' },
-  buttonText: { fontSize: 17, fontWeight: '500', color: IOS_BLUE },
+  button: { height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: ios.alertButton },
+  buttonPressed: { backgroundColor: ios.alertButtonPressed },
+  buttonText: { fontSize: 17, fontWeight: '500', color: ios.blue },
 });

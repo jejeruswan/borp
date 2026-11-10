@@ -135,7 +135,7 @@ function Avatar({ on }: { on: boolean }) {
   const { photo } = useAccount().user;
   if (photo) return <Image source={photoSource(photo)} style={[styles.avatar, on && styles.avatarOn]} accessibilityIgnoresInvertColors />;
   return (
-    <View style={[styles.avatar, { backgroundColor: on ? colors.stone : '#a7a7a7' }]}>
+    <View style={[styles.avatar, { backgroundColor: on ? colors.stone : colors.avatar }]}>
       <Svg width={16} height={16} viewBox="0 0 16 16">
         <Circle cx={8} cy={5.5} r={3} fill={colors.white} />
         <Path d="M2.5 15c.6-3 2.8-4.75 5.5-4.75S12.9 12 13.5 15Z" fill={colors.white} />
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   tabRow: { flexDirection: 'row', padding: PAD, width: FULL_W },
   tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
   // A faint grey capsule (like iOS 26) reads on both Liquid Glass and the white frost fallback
-  pill: { position: 'absolute', top: PAD, left: PAD, width: TAB_W, height: TAB_H, borderRadius: TAB_H / 2, backgroundColor: 'rgba(0,0,0,0.07)' },
-  avatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#a7a7a7', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  pill: { position: 'absolute', top: PAD, left: PAD, width: TAB_W, height: TAB_H, borderRadius: TAB_H / 2, backgroundColor: colors.wash },
+  avatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.avatar, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarOn: { borderWidth: 2, borderColor: colors.stone },
 });

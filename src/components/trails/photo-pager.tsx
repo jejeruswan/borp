@@ -23,7 +23,7 @@ import * as Haptics from 'expo-haptics';
 
 import { CaretLeft } from '@/components/icons';
 import type { PhotoCredit } from '@/data/trail-photos';
-import { colors } from '@/theme';
+import { colors, overlay } from '@/theme';
 
 const IDLE_MS = 3000;
 const ARROW = 28;
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-    shadowColor: '#000',
+    backgroundColor: overlay.dot,
+    shadowColor: colors.shadow,
     shadowOpacity: 0.3,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 0 },
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   arrows: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // A white chevron on a see-through dark fill, like the card's heart: readable on any photo, quieter than
   // the white glass buttons above it
-  arrow: { width: ARROW, height: ARROW, borderRadius: ARROW / 2, backgroundColor: 'rgba(0,0,0,0.32)' },
+  arrow: { width: ARROW, height: ARROW, borderRadius: ARROW / 2, backgroundColor: overlay.scrim },
   arrowHit: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: ARROW / 2 },
   arrowPressed: { transform: [{ scale: 0.92 }] },
   flip: { transform: [{ scaleX: -1 }] },

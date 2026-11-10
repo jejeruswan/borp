@@ -7,10 +7,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 
-import { GUTTER, SubScreen } from '@/components/account/parts';
+import { SubScreen } from '@/components/account/parts';
+import { ListRow } from '@/components/list';
 import { AID_ICON, Icon } from '@/components/trails/icons';
 import { type MyAid, aidName, limitsLine, useAccount } from '@/state/account';
-import { colors } from '@/theme';
+import { colors, type } from '@/theme';
 
 const edit = (id: string) => router.push({ pathname: '/account/how-you-go/[id]', params: { id } });
 
@@ -27,16 +28,13 @@ export default function HowYouGoScreen() {
         {aids.map((a, i) => (
           <AidRow key={a.id} aid={a} on={a.id === mobility?.id} divider={i > 0} onPress={() => pick(a)} />
         ))}
-        <Pressable
-          onPress={() => edit('new')}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.row, aids.length > 0 && styles.divider, pressed && styles.pressed]}>
+        <ListRow onPress={() => edit('new')} accessibilityRole="button" divider={aids.length > 0 && 'full'} style={styles.row}>
           <View style={styles.mark} />
           <View style={styles.kind}>
             <Icon name="plus" size={22} color={colors.navy} strokeWidth={2} />
           </View>
           <Text style={styles.add}>{aids.length ? 'Add another' : 'Add how you go'}</Text>
-        </Pressable>
+        </ListRow>
       </View>
     </SubScreen>
   );
@@ -45,23 +43,24 @@ export default function HowYouGoScreen() {
 function AidRow({ aid, on, divider, onPress }: { aid: MyAid; on: boolean; divider: boolean; onPress: () => void }) {
   const name = aidName(aid);
   return (
-    <Pressable
+    <ListRow
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       accessibilityLabel={`${name}, ${limitsLine(aid)}`}
       accessibilityActions={[{ name: 'edit', label: 'Edit' }]}
       onAccessibilityAction={() => edit(aid.id)}
-      style={({ pressed }) => [styles.row, divider && styles.divider, pressed && styles.pressed]}>
+      divider={divider && 'full'}
+      style={styles.row}>
       <View style={styles.mark}>{on ? <Icon name="check" size={20} color={colors.navy} strokeWidth={2.4} /> : null}</View>
       <View style={styles.kind}>
         <Icon name={AID_ICON[aid.aid]} size={26} color={colors.ink} strokeWidth={1.6} />
       </View>
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={type.rowTitle} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={styles.detail} numberOfLines={1}>
+        <Text style={[type.rowDetail, styles.detail]} numberOfLines={1}>
           {limitsLine(aid)}
         </Text>
       </View>
@@ -73,21 +72,18 @@ function AidRow({ aid, on, divider, onPress }: { aid: MyAid; on: boolean; divide
         style={({ pressed }) => [styles.edit, pressed && styles.editPressed]}>
         <Icon name="edit" size={20} color={colors.navy} strokeWidth={1.8} />
       </Pressable>
-    </Pressable>
+    </ListRow>
   );
 }
 
 const styles = StyleSheet.create({
-  // Full-bleed so the pressed highlight runs edge to edge
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  pressed: { backgroundColor: colors.fill },
+  // Taller than a settings row: an icon and two lines
+  row: { gap: 12, minHeight: 72, paddingVertical: 12 },
   mark: { width: 20, alignItems: 'center' },
   kind: { width: 28, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
-  name: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: colors.ink },
-  detail: { fontSize: 15, lineHeight: 20, color: colors.secondary, fontVariant: ['tabular-nums'] },
+  detail: { fontVariant: ['tabular-nums'] },
   add: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.navy },
   edit: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  editPressed: { backgroundColor: '#e8e8e8' },
+  editPressed: { backgroundColor: colors.pressed },
 });

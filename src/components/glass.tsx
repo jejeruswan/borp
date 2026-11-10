@@ -7,11 +7,10 @@ import Animated from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 
+import { material, shadow } from '@/theme';
+
 // isGlassEffectAPIAvailable guards against iOS 26 betas that lack the API and crash
 const LIQUID_GLASS = Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
-
-/** Fill used when glass is off, matching the original Figma pill. */
-const GLASS_FALLBACK = '#f0f0f0';
 
 const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
 
@@ -69,17 +68,10 @@ export function Glass({ radius, style, tint, interactive, blurTarget, children }
   );
 }
 
-const shadow = {
-  shadowColor: '#000',
-  shadowOpacity: 0.12,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 4 },
-} as const;
-
 const styles = StyleSheet.create({
-  solid: { ...shadow, backgroundColor: GLASS_FALLBACK, elevation: 6 },
+  solid: { ...shadow.float, backgroundColor: material.glassFallback },
   // A light rim helps the frosted edge read against the white list
-  frost: { ...shadow, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.7)' },
+  frost: { ...shadow.float, borderWidth: StyleSheet.hairlineWidth, borderColor: material.glassRim },
 });
 
 type FrostProps = Omit<ViewProps, 'style' | 'children'> & {
@@ -99,7 +91,7 @@ export function Frost({ tint = 'light', style, blurTarget, children, ...rest }: 
   return (
     <View {...rest} style={[{ overflow: 'hidden' }, style]}>
       {flat ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? (reduce ? 'rgba(20,20,20,0.88)' : 'rgba(0,0,0,0.5)') : 'rgba(255,255,255,0.97)' }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? (reduce ? material.frostDarkSolid : material.frostDark) : material.frostLight }]} />
       ) : (
         <>
           <BlurView
@@ -110,7 +102,7 @@ export function Frost({ tint = 'light', style, blurTarget, children, ...rest }: 
             style={StyleSheet.absoluteFill}
           />
           {/* Keeps white text readable on a bright photo */}
-          {dark ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.38)' }]} /> : null}
+          {dark ? <View style={[StyleSheet.absoluteFill, { backgroundColor: material.frostDarkTint }]} /> : null}
         </>
       )}
       {children}

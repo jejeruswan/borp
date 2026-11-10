@@ -9,6 +9,8 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 
+import { colors } from '@/theme';
+
 import { NEVER, SpeedLines } from './animation';
 import { MARK_PATHS, PathsLayer } from './parts';
 
@@ -22,7 +24,7 @@ const MAX_STRETCH = 1.8;
  * Loading indicator: the Borp rider "rolls in place" — the rider stays still while the speed lines
  * stretch out and back. With Reduce Motion on, it pulses more slowly rather than stopping.
  */
-export function RollingLoader({ size = 28, color = '#fff' }: Props) {
+export function RollingLoader({ size = 28, color = colors.white }: Props) {
   const reduceMotion = useReducedMotion();
   const stretch = useSharedValue(1);
   const opacity = useSharedValue(1);

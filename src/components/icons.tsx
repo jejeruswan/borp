@@ -15,7 +15,7 @@ export function CaretLeft({ size = 24, color = colors.stone }: IconProps) {
   );
 }
 
-export function CaretDown({ size = 16, color = '#030003', strokeWidth = 1.2 }: IconProps & { strokeWidth?: number }) {
+export function CaretDown({ size = 16, color = colors.ink, strokeWidth = 1.2 }: IconProps & { strokeWidth?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16">
       <Path d="M13 6L8 11L3 6" stroke={color} strokeWidth={strokeWidth} {...stroke} />
@@ -23,7 +23,7 @@ export function CaretDown({ size = 16, color = '#030003', strokeWidth = 1.2 }: I
   );
 }
 
-export function MagnifyingGlass({ size = 16, color = 'rgba(0,0,0,0.5)' }: IconProps) {
+export function MagnifyingGlass({ size = 16, color = colors.secondary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16">
       <Path d="M12 7A5 5 0 1 1 2 7a5 5 0 0 1 10 0ZM10.5356 10.5356L14 14" stroke={color} strokeWidth={1.5} {...stroke} />
@@ -123,7 +123,7 @@ export function Envelope({ size = 33.6, color = colors.navy }: IconProps) {
   );
 }
 
-/** Four-colour Google "G". */
+/** Four-colour Google "G". Its colours are Google's brand colours, so they stay here, not in the theme. */
 export function GoogleG({ size = 19 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48">

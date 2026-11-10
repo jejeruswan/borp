@@ -1,5 +1,6 @@
 // At the trailhead (step 2 of 3) — not in Figma yet. Four quick taps (parking, restroom, sign, water).
-// On a resurvey, the last survey's answer wears a black ring and a clock turning back, so a change shows at a glance.
+// On a resurvey, the last survey's answer is shaded a darker grey with a clock turning back, so a change shows
+// at a glance; one line under the title says so, since a first-time resurveyor wouldn't guess what the shading means.
 // The ? beside each name opens a one-line how-to for non-experts. Tapping a chosen answer again clears it.
 // No boxes: each check is a heading, its answers and a hairline. Things the last survey flagged carry
 // a navy "Re-check" eyebrow above the name, like a trail's status. The camera and mic beside each check
@@ -10,7 +11,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { PhotoThumb, RED, RecDot, StopSquare, TapToRecord, VoiceNoteRow, takePhoto } from '@/components/survey/media';
+import { divider } from '@/components/list';
+import { PhotoThumb, RecDot, StopSquare, TapToRecord, VoiceNoteRow, takePhoto } from '@/components/survey/media';
 import { Chips, SurveyScreen } from '@/components/survey/parts';
 import { Icon } from '@/components/trails/icons';
 import { Button } from '@/components/ui';
@@ -39,6 +41,7 @@ export default function TrailheadScreen() {
     <SurveyScreen
       step={2}
       title="At the trailhead"
+      subtitle={trail.status === 'due' && trail.trailhead ? "The last survey's answers are shaded." : undefined}
       cta={
         <Button
           label={left > 0 ? `${answered} of ${total} answered` : 'Start the trail'}
@@ -47,7 +50,7 @@ export default function TrailheadScreen() {
           accessibilityLabel={left > 0 ? `Start the trail, ${answered} of ${total} answered` : undefined}
           accessibilityHint={left > 0 ? `Answer ${left} more first` : undefined}
           onPress={start}
-          style={styles.ctaButton}
+          size="large"
         />
       }>
       <View>
@@ -91,7 +94,7 @@ function Question({ q, trail, first, value, onChange, media, onMedia }: Question
   };
 
   return (
-    <View style={[styles.question, !first && styles.divider]}>
+    <View style={[styles.question, !first && divider]}>
       <View style={styles.head}>
         <Icon name={q.key} size={22} color={colors.ink} strokeWidth={1.7} />
         <View style={styles.flex}>
@@ -176,9 +179,7 @@ function Question({ q, trail, first, value, onChange, media, onMedia }: Question
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  ctaButton: { height: 56, borderRadius: 28 },
   question: { gap: 16, paddingVertical: 24 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   pressed: { opacity: 0.6 },
   eyebrow: { fontSize: 13, fontWeight: '500', color: colors.navy, marginBottom: 2 },
@@ -186,9 +187,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 17, fontWeight: '600', color: colors.ink },
   capture: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
   capturePressed: { backgroundColor: colors.fill },
-  captureRecording: { backgroundColor: RED },
+  captureRecording: { backgroundColor: colors.recording },
   recording: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 22 },
-  recordingText: { fontSize: 13, fontWeight: '500', color: RED, fontVariant: ['tabular-nums'] },
+  recordingText: { fontSize: 13, fontWeight: '500', color: colors.recording, fontVariant: ['tabular-nums'] },
   // Room for the thumbnails' remove badges, which sit outside the photo
   thumbsRow: { marginTop: -6, marginHorizontal: -6 },
   thumbs: { gap: 12, padding: 6 },

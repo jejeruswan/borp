@@ -81,8 +81,8 @@ One neutral palette, one accent, nothing else. Tokens live in `src/theme.ts`.
   Use the tokens, not one-off `rgba(0,0,0,…)` values. Secondary stays ≥ 4.5:1 for supporting text.
 - **Don't use too many greys.** Black + the token steps. More tones read muddy.
 - **Keep navy rare, or it turns tacky** (the user's word). On the trail page it's only the status word and
-  the "Over 5%" words. Routes, the grade chart's bars, content icons and inline actions ("Set how you go")
-  are black. Small changes in weight, size and colour did more for this page than any new element.
+  the "Over 5%" words. Routes, the grade chart's bars, content icons and inline actions are black. The one
+  exception is "Set how you go on trails" before anything's set: it's the thing on the page that needs you. Small changes in weight, size and colour did more for this page than any new element.
 
 ## 4. Type
 
@@ -119,11 +119,13 @@ The user found the old page (length, then gain, then readings, chart, rows, grid
    sheet rides up over the photo's bottom edge on 24pt rounded corners, status with the
    survey month, name, `park · 1.2 mi trail`. Nothing else.
 2. **Can I do it?** The readings compared with **how you go** (Profile → How you go on trails: manual
-   chair, power chair, scooter, walker, cane or crutches, walking, or bike; each fills in starting limits the person nudges).
+   wheelchair, power wheelchair, scooter, walker, cane or crutches, stroller, walking, bike, or Other, which they name themselves; each fills in starting limits the person nudges).
    People can keep several (an everyday chair and a power chair for longer trails) and pick the one in use.
    **The caption is the answer and the link:** "✓ Within limits for your chair ›" or navy ✗ "Outside limits
    for your chair ›" (own name: "…for Trail chair"; walking: "…for you"), black, 13 semibold like every caption, opening the How
-   you go list. Not set → "Set how you go ›" and the words compare with the guideline. No button beside it
+   you go list. Not set → a wheelchair glyph + "Set how you go on trails ›", navy 17 semibold so it's noticed
+   (13 black was easy to miss), going straight to adding the first one (no list with just an Add row);
+   the words compare with the guideline until then. No button beside it
    (a pull-down was tried and dropped), and no separate verdict line: a headline between caption and numbers,
    badge or not, read as an abrupt jump in size and weight. Readings that don't apply drop out (no width for a cane or walking).
    **Then the evidence.** Each reading is a number + one word line, never a second comparison line: fine ones just say what they are (Narrowest /
@@ -169,7 +171,7 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   word says it). "Changes requested" is navy with the start of BORP's note under it instead of the date.
   The profile shows the first three; once there are more, "Surveys ›" opens them all (`src/app/account/surveys.tsx`).
 - **How you go on trails:** only the one in use (`Everyday chair` / `Fits 32 in · up to 8.3% · 2% tilt`),
-  one row, led by its kind's black line icon (manual chair, power chair, scooter, walker, cane, walking, bike:
+  one row, led by its kind's black line icon (manual wheelchair, power wheelchair, scooter, walker, cane, stroller, walking, bike, ••• for Other:
   `AID_ICON`), since a name of their own ("Trail chair") may not say what it is. Tap → a list of everything
   they've added, each with its icon, like Wi-Fi networks: tap a row to use it (navy check),
   the pencil to edit, "Add another" at the end. The edit page has an optional name (tells two chairs apart)
@@ -194,6 +196,17 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
 
 ## 7. Components (reuse these)
 
+- **Never write a colour, shadow or side padding in a screen.** Colours are named by role in `src/theme.ts`
+  (`colors`, `overlay` for layers on photos, `material` for glass, `ios` for the fake system alert), shadows are
+  `shadow.float / raised / pin`, text styles are `type.title / caption / rowTitle / rowDetail…`, padding is `GUTTER`.
+  A new colour gets a token with a comment saying what it's for. The one exception is the Google logo.
+- **Screen chrome** (`src/components/layout.tsx`): `BackButton`, `TitleBar` (the frosted title that slides down
+  on scroll), `BottomBar` (the frosted bar for the main action). `SubScreen` and `SurveyScreen` are built from them.
+- **Lists** (`src/components/list.tsx`): `Section` (`variant` caption | heading; `onPress` makes the title a
+  link; `invite`, `lead`, `aside`), `ListRow` (full-bleed row with the pressed fill; `divider` inset | full),
+  `Chevron`, `divider` (hairline style), `EmptyState` (one line + one big button).
+- **`Button`** has `variant` (primary | soft) and `size` (regular | large: the 56pt bottom and capture button).
+  A one-off copy of any of these in a screen is a bug: it drifts, and the Figma export can't connect it.
 - **`TrailCard` / `TrailMedia`** — photo with route-map inset (tap to swap), a bare save heart top-right (white
   outline, see-through dark fill, drop shadow, red once saved, no circle behind it, like Airbnb), the status as a white pill top-left (dark text, soft shadow: `Resurvey due`, `Not surveyed`, `New · Not
   surveyed`) only when the trail needs a survey, then three short lines like an Airbnb card: name,
@@ -214,10 +227,14 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   never a navy label on a filled button); tertiary = navy text; quiet = grey text ("Couldn't measure").
   Every button has pressed, disabled and loading states. A bottom button waiting on steps passes
   `progress`: it fills as they get done and its label counts them ("2 of 4 answered") until it unlocks.
-- **Chips** — single choice, black once chosen. Pass `clearable` so tapping the chosen one clears it. On a
-  resurvey pass `previous`: the option the last survey picked wears a black ring and a clock-turning-back
-  glyph (no "Last time" caption: the user found the grey words easy to miss and flat). Pick the same one
-  and the glyph turns white in the fill; pick another and the ringed one stays beside it, so the change shows. Help for a question is a ? beside its name that opens a one-line how-to,
+- **Chips** — single choice, black once chosen (`MultiChips` when more than one can be true, e.g. a trail's surfaces). Chips are always
+  their natural width, same padding everywhere (never stretched to fill a row). With long labels ("Manual wheelchair"), order the
+  options so each row ends about the same distance from the edge, rather than one short row and one full one. "Other" opens a text field right under the chips. Pass `clearable` so tapping the chosen one clears it. On a
+  resurvey pass `previous`: the option the last survey picked is shaded a darker grey (`#dcdcdc`, no ring:
+  the black outline read heavy) with a clock-turning-back glyph, so it's never grey alone. No "Last time"
+  caption on the chip; instead one line under the step title on a resurvey-due trail ("The last survey's
+  answers are shaded."), since a first-timer can't guess what the shading means. Pick the same one and the
+  glyph turns white in the fill; pick another and the shaded one stays beside it, so the change shows. Help for a question is a ? beside its name that opens a one-line how-to,
   not a "How to tell" link.
 - **Checklists** (Bring) — a ticked item is struck through and greyed, like a done reminder.
 - **Pins** — two states, one look. **At rest** a 42pt white circle (black rim, black glyph for the pin kind,
@@ -293,7 +310,8 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   below the open ones. The list leaves once everything's re-checked.
 - **Finish is always in sight.** While recording, a glass "Finish" pill sits top right (it used to hide behind
   Pause, and the user couldn't find it); it pauses and opens the wrap-up, where nothing is sent until Send.
-  The clock capsule is the pause button (● 12:03 ❚❚, like a timer's Live Activity). Paused, Drop pin + mic
+  The clock capsule is the pause button (● 12:03 ❚❚, like a timer's Live Activity); paused it reads
+  `Paused · 12:03 ▶` and the same tap resumes. Paused, Drop pin + mic
   turn into Resume + Finish and the top pill steps aside, so Finish is never on screen twice; the end of
   the trail pauses by itself.
 - **The wrap-up asks only what's open.** Trail name, `1.2 mi · 42 min · 5 pins`, the route map with the pins,

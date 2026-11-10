@@ -14,7 +14,7 @@ const BARS = 44;
 const GAP = 2;
 const HEIGHT = 88;
 const GUIDELINE = 5; // % — steeper is allowed only for short runs
-const LIGHT = 'rgba(0,0,0,0.14)';
+const LIGHT = colors.chartBar;
 
 function rng(seed: number) {
   let a = seed * 2654435761;
@@ -119,7 +119,7 @@ export function GradeChart({ trail, steepest }: { trail: Trail; steepest: string
               return <Path key={i} d={d} fill={fill} opacity={active === null || active === i ? 1 : 0.4} />;
             })}
             <Line x1={0} x2={width} y1={y(GUIDELINE)} y2={y(GUIDELINE)} stroke={colors.tertiary} strokeWidth={1} strokeDasharray="3 3" />
-            <Line x1={0} x2={width} y1={HEIGHT + 0.5} y2={HEIGHT + 0.5} stroke="rgba(0,0,0,0.12)" strokeWidth={1} />
+            <Line x1={0} x2={width} y1={HEIGHT + 0.5} y2={HEIGHT + 0.5} stroke={colors.hairline} strokeWidth={1} />
           </Svg>
         ) : null}
         {/* The guideline's value sits at its right end, above the dashes */}

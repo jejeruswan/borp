@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   clip: { flex: 1, borderRadius: RADIUS, overflow: 'hidden' },
   chip: { height: SEARCH_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18 },
   // Liquid Glass answers the finger itself; elsewhere the glass darkens a touch
-  chipPressed: { backgroundColor: 'rgba(0,0,0,0.06)' },
+  chipPressed: { backgroundColor: colors.wash },
   // Never shrinks: the chip is sized to its measured width, so a squeeze would clip the label
   chipText: { flexShrink: 0, fontSize: 15, fontWeight: '500', color: colors.ink },
   search: { flex: 1, minWidth: 0 },

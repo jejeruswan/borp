@@ -72,7 +72,7 @@ export default function PasswordScreen() {
         </View>
       </View>
       <View style={styles.spacer} />
-      <Button label="Continue" disabled={!valid} onPress={submit} style={styles.cta} />
+      <Button label="Continue" disabled={!valid} onPress={submit} />
     </AuthScreen>
   );
 }
@@ -82,5 +82,4 @@ const styles = StyleSheet.create({
   rules: { gap: 8 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   spacer: { flex: 1 },
-  cta: { marginBottom: 12 },
 });

@@ -109,6 +109,8 @@ const PACE: Record<Mobility['aid'] | 'default', { mph: number; climb: number }> 
   cane: { mph: 1.5, climb: 5 },
   walking: { mph: 2.5, climb: 3 },
   bike: { mph: 7, climb: 2 },
+  stroller: { mph: 2.2, climb: 4 },
+  other: { mph: 2, climb: 5 },
   default: { mph: 2, climb: 5 },
 };
 

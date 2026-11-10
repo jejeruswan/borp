@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { spring } from '@/theme';
+import { colors, spring } from '@/theme';
 
 import { NEVER, SpeedLines, Wordmark, fromCentre, out, useWordmark } from './animation';
 import { PathsLayer, RIDER_PATHS, WHEEL_TRAIL_PATHS } from './parts';
@@ -47,7 +47,7 @@ const CRUISE_MS = 2800; // one forward-or-back drift
 const CRUISE_DISTANCE = 0.025; // × logo size
 const CRUISE_LINES = 1.15; // speed lines stretch to this as the rider drifts forward
 
-export function RollingLogo({ size, color = '#fff', paused = false, onDone }: Props) {
+export function RollingLogo({ size, color = colors.white, paused = false, onDone }: Props) {
   const reduceMotion = useReducedMotion();
   const init = (moving: number, rest: number) => (reduceMotion ? rest : moving);
   const roll = useSharedValue(init(0, 1));

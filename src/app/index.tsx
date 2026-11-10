@@ -9,7 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { GoogleG } from '@/components/icons';
 import { RollingLogo } from '@/components/logo/rolling-logo';
-import { Button } from '@/components/ui';
+import { BUTTON_GAP, Button } from '@/components/ui';
 import { colors, spring } from '@/theme';
 
 const FRAME_HEIGHT = 874; // Figma frame
@@ -45,7 +45,9 @@ export default function Welcome() {
       </View>
 
       {introDone && (
-        <Animated.View entering={FadeInDown.springify(spring.pop.duration).dampingRatio(spring.pop.dampingRatio)} style={styles.actions}>
+        <Animated.View
+          entering={FadeInDown.springify(spring.pop.duration).dampingRatio(spring.pop.dampingRatio)}
+          style={[styles.actions, { bottom: insets.bottom + BUTTON_GAP }]}>
           <View style={styles.stack}>
             <Button label="Continue with Google" icon={<GoogleG />} onPress={() => router.push('/profile')} />
             <Button label="Continue with Email" variant="soft" onPress={() => router.push('/email')} />
@@ -71,7 +73,7 @@ function Link({ label }: { label: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   logo: { position: 'absolute', alignSelf: 'center' },
-  actions: { position: 'absolute', left: 16, right: 16, bottom: 47.18, alignItems: 'center', gap: 17 },
+  actions: { position: 'absolute', left: 16, right: 16, alignItems: 'center', gap: 17 },
   stack: { alignSelf: 'stretch', gap: 10 },
   legal: { maxWidth: 357, textAlign: 'center', fontSize: 13, fontWeight: '500', color: colors.legal },
   link: { textDecorationLine: 'underline' },

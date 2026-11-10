@@ -9,7 +9,7 @@ import { TrailSnapshot } from '@/components/trails/trail-image';
 import { BAY_MAP, BAY_SIZE, BAY_TRAILHEADS } from '@/data/bay-map';
 import { TRAIL_PHOTOS } from '@/data/trail-photos';
 import type { Trail } from '@/data/trails';
-import { colors, spring } from '@/theme';
+import { colors, shadow, spring } from '@/theme';
 
 export type MapSurvey = { id: string; trail: Trail; needsYou: boolean; label: string };
 
@@ -69,11 +69,7 @@ const styles = StyleSheet.create({
     height: MARKER,
     borderRadius: MARKER / 2,
     backgroundColor: colors.white,
-    shadowColor: '#000',
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    ...shadow.raised,
   },
   face: { position: 'absolute', left: RIM, top: RIM, right: RIM, bottom: RIM, borderRadius: MARKER / 2, overflow: 'hidden', backgroundColor: colors.fill },
   pressed: { transform: [{ scale: 0.92 }] },

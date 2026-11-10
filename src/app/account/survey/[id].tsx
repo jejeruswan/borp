@@ -6,9 +6,10 @@
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { GUTTER, SubScreen } from '@/components/account/parts';
+import { SubScreen } from '@/components/account/parts';
+import { Section, divider } from '@/components/list';
 import { PhotoThumb, VoiceNoteRow } from '@/components/survey/media';
-import { Section, surveyStyles } from '@/components/survey/parts';
+import { surveyStyles } from '@/components/survey/parts';
 import { RouteOverview, sessionMap } from '@/components/survey/session-map';
 import { NextSteps, PinRow } from '@/components/survey/summary';
 import { Icon } from '@/components/trails/icons';
@@ -16,7 +17,7 @@ import { Button } from '@/components/ui';
 import { TRAILHEAD_QUESTIONS, pinIcon, pinMark } from '@/data/survey';
 import { useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors } from '@/theme';
+import { GUTTER, colors } from '@/theme';
 
 /** 52 min, 1 h 05 min */
 function formatDuration(ms: number) {
@@ -45,7 +46,7 @@ export default function SubmissionScreen() {
     <SubScreen
       title={trail.name}
       subtitle={summary}
-      cta={<Button label="View trail" variant="soft" onPress={() => router.push({ pathname: '/trail/[id]', params: { id: trail.id } })} style={styles.cta} />}>
+      cta={<Button label="View trail" variant="soft" size="large" onPress={() => router.push({ pathname: '/trail/[id]', params: { id: trail.id } })} style={styles.cta} />}>
       <NextSteps status={sub.status} sentAt={sub.sentAt} reviewedAt={sub.review?.at} note={sub.review?.note} />
 
       {pins ? (
@@ -75,7 +76,7 @@ export default function SubmissionScreen() {
             const media = sub.trailheadMedia?.[q.key];
             const answer = sub.trailhead[q.key];
             return (
-              <View key={q.key} style={[styles.thItem, i > 0 && styles.divider]}>
+              <View key={q.key} style={[styles.thItem, i > 0 && divider]}>
                 <View style={styles.th} accessible accessibilityLabel={`${q.label}: ${answer ?? 'not answered'}`}>
                   <Icon name={q.key} size={22} color={colors.ink} strokeWidth={1.7} />
                   <Text style={[styles.thValue, !answer && styles.thNone]}>{answer ?? 'Not answered'}</Text>
@@ -109,9 +110,9 @@ export default function SubmissionScreen() {
 }
 
 const styles = StyleSheet.create({
-  cta: { height: 56, borderRadius: 28, backgroundColor: colors.fill },
+  // The grey of the other secondary buttons (the soft variant is the welcome screen's, on navy)
+  cta: { backgroundColor: colors.fill },
   map: { marginBottom: 4 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
 
   thItem: { gap: 8, paddingBottom: 4 },
   th: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 14, paddingBottom: 10 },

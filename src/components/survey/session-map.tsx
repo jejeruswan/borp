@@ -20,7 +20,7 @@ import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { SESSION_SIZE, TRAIL_SESSION_MAPS } from '@/data/trail-session-maps';
 import type { Mark } from '@/data/trails';
-import { colors, spring } from '@/theme';
+import { colors, shadow, spring } from '@/theme';
 
 const FALLBACK = require('../../../assets/images/trail-map.png'); // 864 × 1024
 const FALLBACK_SIZE = { width: 864, height: 1024 };
@@ -80,7 +80,6 @@ export function routePoint(f: number, route: [number, number][], aspect: number)
 export type MapPin = MapPoint & { id: string; n: number; icon?: IconName; mark?: Mark; needsDetails?: boolean; last?: boolean; label?: string };
 
 /** Solid grey for last-survey spots (secondary text over white), so it stays opaque on the map. */
-export const LAST_SURVEY = '#707070';
 
 type Props = {
   trailId: string;
@@ -211,7 +210,7 @@ function YouAreHere({ x, y }: { x: number; y: number }) {
 // route stays quiet. Tapped, the same head lifts off the spot and a solid triangle slides out under it,
 // pointing down at a dot left on the exact spot, with a few points of air between.
 const HEAD = 42; // head diameter, the same at rest and selected
-const RIM = 2;
+const RIM = 1.5;
 const M = 6; // room around the head for the shadow
 const GAP = 7; // air between the triangle's tip and the dot
 const DOT = 4; // dot radius, plus a white ring so it reads on the black route
@@ -280,7 +279,7 @@ export function PinMarker({ pin, x, y, active, onPress }: { pin: MapPin; x: numb
   const warn = !hollow && !last && pin.mark === 'warn';
   const glyph: IconName = hollow ? 'mic' : (pin.icon ?? 'pin');
   const label = pin.label ?? `Pin ${pin.n}${hollow ? ', needs details' : warn ? ', fails the guideline' : pin.mark === 'ok' ? ', meets the guideline' : ''}`;
-  const ink = last ? LAST_SURVEY : colors.ink;
+  const ink = last ? colors.lastSurvey : colors.ink;
 
   return (
     <View style={[styles.pinWrap, { left: x - DOT_X, top: y - DOT_Y, zIndex: active ? 2 : 1 }]} pointerEvents="box-none">
@@ -302,7 +301,7 @@ export function PinMarker({ pin, x, y, active, onPress }: { pin: MapPin; x: numb
             style={styles.headHit}>
             {/* Last survey's spot: filled grey with a white glyph, the inverse of your white pins */}
             <View style={[styles.head, hollow && styles.headHollow, last && styles.headLast]}>
-              <Icon name={glyph} size={22} color={last ? colors.white : colors.ink} strokeWidth={2.4} optical />
+              <Icon name={glyph} size={22} color={last ? colors.white : colors.ink} strokeWidth={2} optical />
             </View>
             {warn ? (
               <View style={styles.badge}>
@@ -326,17 +325,17 @@ export function PinBubble({ icon, hollow, size = 32 }: { icon: IconName; hollow?
     <View style={{ width: s.width, height: s.height }}>
       <Svg width={s.width} height={s.height}>
         <Path d={s.tail} fill={colors.ink} stroke={colors.ink} strokeWidth={1} strokeLinejoin="round" />
-        <Path d={s.head} fill={colors.white} stroke={colors.ink} strokeWidth={1.75} strokeDasharray={hollow ? '3 2.5' : undefined} />
+        <Path d={s.head} fill={colors.white} stroke={colors.ink} strokeWidth={1.5} strokeDasharray={hollow ? '3 2.5' : undefined} />
       </Svg>
       <View style={[styles.miniGlyph, { top: s.cy - size / 2, width: s.width, height: size }]}>
-        <Icon name={icon} size={Math.round(size * 0.52)} color={colors.ink} strokeWidth={2.2} optical />
+        <Icon name={icon} size={Math.round(size * 0.52)} color={colors.ink} strokeWidth={1.9} optical />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  overview: { overflow: 'hidden', borderRadius: 16, backgroundColor: '#e9e9e9' },
+  overview: { overflow: 'hidden', borderRadius: 16, backgroundColor: colors.pressed },
   here: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   hereRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.navy },
   hereDot: {
@@ -346,10 +345,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy,
     borderWidth: 3,
     borderColor: colors.white,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
+    ...shadow.pin,
   },
 
   pinWrap: { position: 'absolute', width: BOX_W, height: BOX_H },
@@ -377,10 +373,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+    ...shadow.pin,
   },
   headHollow: { borderStyle: 'dashed' },
-  headLast: { backgroundColor: LAST_SURVEY, borderColor: colors.white },
+  headLast: { backgroundColor: colors.lastSurvey, borderColor: colors.white },
   miniGlyph: { position: 'absolute', left: 0, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
@@ -394,10 +390,6 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.22,
-    shadowRadius: 2.5,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 3,
+    ...shadow.pin,
   },
 });

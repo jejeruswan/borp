@@ -91,7 +91,7 @@ export default function ProfileScreen() {
         </View>
       </View>
       <View style={styles.spacer} />
-      <Button label="Continue" disabled={!valid} onPress={submit} style={styles.cta} />
+      <Button label="Continue" disabled={!valid} onPress={submit} />
     </AuthScreen>
   );
 }
@@ -113,5 +113,4 @@ const styles = StyleSheet.create({
   },
   ccCaret: { position: 'absolute', left: 57.5, top: 15.5 },
   spacer: { flex: 1 },
-  cta: { marginBottom: 12 },
 });

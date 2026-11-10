@@ -9,7 +9,7 @@ import { pickPhoto } from '@/components/survey/media';
 import { Icon } from '@/components/trails/icons';
 import { Button, Field } from '@/components/ui';
 import { useAccount } from '@/state/account';
-import { colors } from '@/theme';
+import { colors, shadow } from '@/theme';
 
 export default function EditProfileScreen() {
   const { user, updateUser } = useAccount();
@@ -30,7 +30,7 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <SubScreen title="Personal info" cta={<Button label="Save" disabled={!changed || !valid} onPress={save} style={styles.cta} />}>
+    <SubScreen title="Personal info" cta={<Button label="Save" size="large" disabled={!changed || !valid} onPress={save} />}>
       {/* The photo is the button, with a camera badge, like a contact card */}
       <View style={styles.photoBlock}>
         <Pressable
@@ -83,7 +83,6 @@ const AVATAR = 112;
 const BADGE = 36;
 
 const styles = StyleSheet.create({
-  cta: { height: 56, borderRadius: 28 },
   pressed: { opacity: 0.7 },
   photoBlock: { alignItems: 'center', gap: 14 },
   badge: {
@@ -96,11 +95,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    ...shadow.raised,
   },
   remove: { fontSize: 15, fontWeight: '500', color: colors.secondary },
   fields: { gap: 20 },

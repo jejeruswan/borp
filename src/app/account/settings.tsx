@@ -1,11 +1,12 @@
 // Settings — not in Figma yet. Quiet captions over hairline rows, no cards, like Airbnb's account
 // settings. One line of help only where a first-timer would guess wrong; the rest is in VoiceOver hints.
 // Everything here is local to the prototype: switches remember their state until the app reloads.
-import { Alert, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, Text } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 
 import { Group, Row, SubScreen, SwitchRow } from '@/components/account/parts';
+import { Section } from '@/components/list';
 import { Segmented } from '@/components/trails/segmented';
 import { comingSoon } from '@/components/trails/parts';
 import { OFFLINE_PACK_MB } from '@/data/survey';
@@ -61,12 +62,9 @@ export default function SettingsScreen() {
         <Row icon="lock" label="Change password" onPress={() => comingSoon('Changing your password')} />
       </Group>
 
-      <View style={styles.units}>
-        <Text style={styles.groupTitle} accessibilityRole="header">
-          Measure in
-        </Text>
+      <Section title="Measure in" gap={12}>
         <Segmented options={UNITS} value={settings.units} onChange={v => setSetting('units', v)} accessibilityLabel="Measurement units" />
-      </View>
+      </Section>
 
       <Group title="Surveying">
         <SwitchRow
@@ -150,7 +148,5 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  units: { gap: 12 },
-  groupTitle: { fontSize: 13, fontWeight: '600', color: colors.tertiary },
   version: { fontSize: 13, lineHeight: 18, color: colors.tertiary },
 });

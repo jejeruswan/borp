@@ -32,7 +32,7 @@ import { SearchBar } from '@/components/ui';
 import { STATUS_LABEL, type Trail, type TrailStatus } from '@/data/trails';
 import { type Distance, useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
-import { colors } from '@/theme';
+import { GUTTER, colors, type } from '@/theme';
 
 type Filter = 'all' | TrailStatus;
 const FILTERS: { key: Filter; label: string }[] = [
@@ -47,7 +47,6 @@ type Sort = 'nearest' | 'name';
 const SORT_LABEL: Record<Sort, string> = { nearest: 'Nearest', name: 'Name' };
 const SORTS = (Object.keys(SORT_LABEL) as Sort[]).map(key => ({ key, label: SORT_LABEL[key] }));
 
-const GUTTER = 24; // Figma: this screen uses 24pt side padding
 const SEARCH_TOP = 12;
 /** Where the pinned search row ends, from the top of the list. */
 const ROW_BOTTOM = SEARCH_TOP + SEARCH_HEIGHT;
@@ -216,7 +215,7 @@ export default function TrailsScreen() {
           ListHeaderComponent={header}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>{q ? `No ${filtering ? `“${STATUS_LABEL[filter as TrailStatus]}” ` : ''}trails match “${query.trim()}”` : filter !== 'all' ? `No trails are “${STATUS_LABEL[filter]}”` : 'No trails yet'}</Text>
+              <Text style={type.emptyTitle}>{q ? `No ${filtering ? `“${STATUS_LABEL[filter as TrailStatus]}” ` : ''}trails match “${query.trim()}”` : filter !== 'all' ? `No trails are “${STATUS_LABEL[filter]}”` : 'No trails yet'}</Text>
               {q ? (
                 <View>
                   {/* Maybe it's just the filter hiding it */}
@@ -367,7 +366,6 @@ const styles = StyleSheet.create({
 
 
   empty: { paddingTop: 20, gap: 4 },
-  emptyTitle: { fontSize: 17, fontWeight: '600', color: colors.ink },
   emptyActions: { flexDirection: 'row', gap: 24 },
   emptyButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48 },
   emptyButtonText: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.navy },

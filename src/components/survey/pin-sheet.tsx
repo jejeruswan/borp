@@ -14,7 +14,7 @@ import { Button } from '@/components/ui';
 import { PIN_KINDS, type PinKind, type PinKindInfo, formatPinValue, pinKind, pinMark } from '@/data/survey';
 import type { Pin } from '@/state/survey';
 import { colors, spring } from '@/theme';
-import { PhotoThumb, RED, RecDot, StopSquare, TapToRecord, VoiceNoteRow, pickPhoto, takePhoto } from './media';
+import { PhotoThumb, RecDot, StopSquare, TapToRecord, VoiceNoteRow, pickPhoto, takePhoto } from './media';
 import { Chips, surveyStyles } from './parts';
 
 /* ---------- Keyboard ---------- */
@@ -481,7 +481,7 @@ export function Checked() {
 }
 
 const FILL = colors.fill; // quiet filled surface for controls in the sheet
-const PLACEHOLDER = '#c4c4c4'; // a number not read yet: the stepper's placeholder and the empty slope reading
+const PLACEHOLDER = colors.placeholder;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -530,17 +530,17 @@ const styles = StyleSheet.create({
   levelValue: { fontSize: 44, lineHeight: 52, fontWeight: '600', letterSpacing: -0.6, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
   levelUnit: { fontSize: 22, fontWeight: '500', letterSpacing: 0, color: colors.tertiary },
   levelEmpty: { color: PLACEHOLDER },
-  levelStage: { height: 88, alignItems: 'center', justifyContent: 'center' },
-  levelLine: { width: '72%', height: 7, borderRadius: 3.5, backgroundColor: colors.ink },
+  levelStage: { height: 52, alignItems: 'center', justifyContent: 'center' },
+  levelLine: { width: '30%', height: 5, borderRadius: 2.5, backgroundColor: colors.ink },
   levelBtn: { marginTop: 16, backgroundColor: FILL },
 
   capture: { flexDirection: 'row', gap: 10 },
   captureTile: { flex: 1, height: 96, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: FILL },
-  captureTileRec: { backgroundColor: '#fdecea' },
+  captureTileRec: { backgroundColor: colors.recordingTint },
   captureLabel: { fontSize: 15, fontWeight: '600', color: colors.ink, fontVariant: ['tabular-nums'] },
-  recLabel: { color: RED },
+  recLabel: { color: colors.recording },
   // Same footprint as the mic glyph, so the tile doesn't jump when it starts
-  stopDot: { width: 30, height: 30, borderRadius: 15, marginVertical: -2, alignItems: 'center', justifyContent: 'center', backgroundColor: RED },
+  stopDot: { width: 30, height: 30, borderRadius: 15, marginVertical: -2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.recording },
   thumbs: { gap: 12, paddingTop: 6, paddingRight: 6, paddingLeft: 2 },
   notes: { gap: 8 },
   noteInput: { minHeight: 84, padding: 14, borderRadius: 16, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', backgroundColor: FILL },

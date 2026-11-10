@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Close } from '@/components/icons';
 import { type PhotoCredit, trailPhotos } from '@/data/trail-photos';
 import type { Trail } from '@/data/trails';
-import { colors } from '@/theme';
+import { colors, overlay } from '@/theme';
 import { PhotoPager, usePhotoPager } from './photo-pager';
 import { TrailSnapshot } from './trail-image';
 
@@ -86,9 +86,9 @@ function PhotoViewer({ photos, start, onClose }: { photos: { image: number | obj
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, backgroundColor: '#000' },
-  close: { position: 'absolute', left: 16, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  viewer: { flex: 1, backgroundColor: colors.ink },
+  close: { position: 'absolute', left: 16, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: overlay.fillOnDark },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, gap: 2 },
   captionCount: { fontSize: 15, fontWeight: '600', color: colors.white, fontVariant: ['tabular-nums'] },
-  captionCredit: { fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  captionCredit: { fontSize: 13, color: overlay.textOnDark },
 });

@@ -68,7 +68,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
 const PAD = 3;
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: PAD, borderRadius: 12, backgroundColor: '#f0f0f0' },
+  track: { flexDirection: 'row', padding: PAD, borderRadius: 12, backgroundColor: colors.fill },
   // Segment x is measured from the track's outer edge, so the thumb is placed from there too
   thumb: {
     position: 'absolute',
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: 9,
     backgroundColor: colors.white,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },

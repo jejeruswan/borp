@@ -23,8 +23,6 @@ import { type Photo, formatElapsed, type VoiceNote } from '@/state/survey';
 import { colors } from '@/theme';
 import { HAIR, surveyStyles } from './parts';
 
-export const RED = '#d92d20';
-
 /** Anything shorter is treated as a slip of the thumb, not a note. */
 const MIN_NOTE_MS = 700;
 
@@ -187,7 +185,7 @@ export function RecDot({ size = 9 }: { size?: number }) {
     o.value = withRepeat(withTiming(0.25, { duration: 700 }), -1, true);
   }, [o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: RED }, style]} />;
+  return <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.recording }, style]} />;
 }
 
 /* ---------- Playback ---------- */
@@ -228,7 +226,7 @@ export function VoiceNoteRow({ note, index, onRemove }: { note: VoiceNote; index
 }
 
 const styles = StyleSheet.create({
-  thumb: { borderRadius: 10, backgroundColor: '#eee' },
+  thumb: { borderRadius: 10, backgroundColor: colors.fill },
   thumbRemove: {
     position: 'absolute',
     top: -6,
@@ -245,7 +243,7 @@ const styles = StyleSheet.create({
 
   note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, ...HAIR },
   play: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  noteTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#ececec', overflow: 'hidden' },
+  noteTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.pressed, overflow: 'hidden' },
   noteFill: { height: '100%', backgroundColor: colors.ink },
-  noteTime: { fontSize: 13, color: 'rgba(0,0,0,0.6)', fontVariant: ['tabular-nums'], minWidth: 34, textAlign: 'right' },
+  noteTime: { fontSize: 13, color: colors.secondary, fontVariant: ['tabular-nums'], minWidth: 34, textAlign: 'right' },
 });
