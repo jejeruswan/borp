@@ -5,7 +5,6 @@
 export const colors = {
   navy: '#151752', // brand, welcome background, links
   navyPressed: '#0b0c33', // a navy button while pressed
-  navyFaint: 'rgba(21,23,82,0.15)', // the empty track of a navy progress ring
   ink: '#000000', // primary text, primary button
   stone: '#343330', // icons
   muted: '#7a7b78', // subtitles, helper text
@@ -30,7 +29,6 @@ export const colors = {
   line: '#bdbdbd', // input + card borders
   disabled: '#cecece', // disabled button
   fieldReadonly: '#f6f6f6',
-  tint: '#f7f8ff', // soft navy panels
   ok: '#018530', // password rule met
   error: '#c4320a', // not in Figma yet: wrong-password state
   recording: '#d92d20', // live recording only: the mic, the dot, the timer

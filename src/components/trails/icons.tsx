@@ -12,6 +12,7 @@ export type IconName =
   | 'flag' | 'trash' | 'edit' | 'level' | 'back' | 'image' | 'sort'
   | 'gear' | 'person' | 'next' | 'bell' | 'signOut' | 'upload' | 'lock' | 'eye' | 'storage' | 'book' | 'send' | 'check' | 'mail'
   | 'wheelchair' | 'directions' | 'plus' | 'x' | 'exclaim'
+  | 'up' | 'inbox' | 'people' | 'merge' | 'blur'
   | 'manualChair' | 'powerChair' | 'scooter' | 'walker' | 'cane' | 'walking' | 'bike' | 'stroller' | 'more';
 
 type Shape = { d?: string; circle?: [number, number, number] };
@@ -78,6 +79,12 @@ const SHAPES: Record<IconName, Shape[]> = {
   mail: [{ d: 'M3.5 6h17v12.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5z' }, { d: 'm3.5 6 8.5 7.5L20.5 6' }],
   // The dot is a near-zero stroke, so its round cap matches the bar's weight at any strokeWidth
   exclaim: [{ d: 'M12 5v8.5M12 18.5v.01' }],
+  // BORP's side: send a message, the review tab, volunteers, folding two surveys into one, blurring a face
+  up: [{ d: 'M12 19V5.5M6.5 11 12 5.5l5.5 5.5' }],
+  inbox: [{ d: 'M3.5 13.5 6 5.25c.1-.45.5-.75.96-.75h10.08c.46 0 .86.3.96.75l2.5 8.25v5.25c0 .41-.34.75-.75.75H4.25a.75.75 0 0 1-.75-.75z' }, { d: 'M3.5 13.5h4.75l1.25 2.5h5l1.25-2.5h4.75' }],
+  people: [{ circle: [9, 8.5, 3.25] }, { d: 'M3 19.5a6 6 0 0 1 12 0' }, { d: 'M15.5 5.6a3.25 3.25 0 0 1 0 5.8M17.5 14.2a6 6 0 0 1 3.5 5.3' }],
+  merge: [{ d: 'M6 4v4.5a5 5 0 0 0 2 4l2.5 1.9a3.5 3.5 0 0 1 1.5 2.8V20M18 4v4.5a5 5 0 0 1-2 4l-1.7 1.3' }],
+  blur: [{ circle: [12, 12, 8.25] }, { circle: [9, 9, 0.6] }, { circle: [15, 9, 0.6] }, { circle: [12, 12, 0.6] }, { circle: [9, 15, 0.6] }, { circle: [15, 15, 0.6] }],
   // How you go on trails: each kind drawn side on, facing right, so a named one ("Trail chair") still shows what it is
   manualChair: [{ circle: [9.5, 15.5, 5] }, { circle: [18, 19.5, 1.5] }, { d: 'M5 3.5h2v7.5h8.5l2 7' }],
   powerChair: [{ circle: [9, 18.5, 2.5] }, { circle: [17.5, 19.5, 1.5] }, { d: 'M6.5 3.5V11h9l1.5 7' }, { d: 'M6.5 13.5h7V16h-7z' }, { d: 'M10 8h5.5V6' }],

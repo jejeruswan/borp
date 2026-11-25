@@ -1,9 +1,10 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageRequireSource } from 'react-native';
 
-import { PAST_SUBMISSIONS } from '@/data/submissions';
+import { OTHER_SUBMISSIONS, PAST_SUBMISSIONS } from '@/data/submissions';
 import type { PinKind } from '@/data/survey';
 import type { TrailheadKey } from '@/data/trails';
+import { useAccount } from '@/state/account';
 
 // Prototype-only survey state, kept in memory (lost on reload). In the real app this lives in on-device
 // storage so a survey survives the app closing, and syncs to BORP when there's signal.
@@ -57,9 +58,44 @@ export type OfflineStatus = 'none' | 'downloading' | 'saved';
 /** waiting = saved on the phone until there's signal, review = with BORP, changes = BORP asked for a fix, published = on Access California */
 export type SubmissionStatus = 'waiting' | 'review' | 'changes' | 'published';
 
+/** One message between BORP and the surveyor about a survey, oldest first. */
+export type Message = {
+  id: string;
+  from: 'borp' | 'surveyor';
+  text: string;
+  at: number;
+};
+
+/** A blurred spot on a photo (a face, a licence plate): its centre as fractions of the photo's width and
+ *  height, and its radius as a fraction of the width. */
+export type Blur = { x: number; y: number; r: number };
+
+/** "pin-3@0": the first photo on pin-3. Blurs and hidden photos are kept by this key (it travels in a URL,
+ *  so no "#" or "/"). */
+export const photoKey = (pinId: string, index: number) => `${pinId}@${index}`;
+
+/**
+ * BORP's copy of a survey, as it'll be published: typos fixed, labels corrected, faces blurred, photos
+ * left out. Made the first time BORP changes anything; the surveyor keeps seeing what they sent.
+ */
+export type Fix = {
+  pins: Pin[];
+  trailhead: TrailheadAnswers;
+  note?: string;
+  blurs: Record<string, Blur[]>;
+  /** Photos that won't be published, by photoKey. */
+  hidden: string[];
+};
+
 /** A finished survey, as sent to BORP. */
 export type Submission = {
   id: string;
+  /** Who surveyed it (their email, src/data/people.ts). */
+  by: string;
+  /** Others whose survey of the same trail was merged into this one. */
+  coBy?: string[];
+  /** This survey was merged into another one of the same trail; BORP reviews and publishes that one. */
+  mergedInto?: string;
   trailId: string;
   sentAt: number;
   status: SubmissionStatus;
@@ -77,7 +113,14 @@ export type Submission = {
   voice: VoiceNote[];
   /** What the coordinator said when they reviewed it. */
   review?: { at: number; note: string };
+  /** Back and forth after (or before) the review. */
+  messages?: Message[];
+  /** BORP's edits; undefined until they change something. */
+  fix?: Fix;
 };
+
+/** The survey as BORP will publish it: their edits when there are any, else what was sent. */
+export const fixedOf = (s: Submission): Fix => s.fix ?? { pins: s.pins, trailhead: s.trailhead, note: s.note, blurs: {}, hidden: [] };
 
 /** The extras added on the wrap-up screen. */
 export type Wrapup = { note?: string; voice: VoiceNote[]; miles: number };
@@ -109,10 +152,20 @@ type SurveyState = {
   /** A pin the wrap-up screen wants the session to open when it's back in view. */
   focusPin: string | null;
   setFocusPin: (id: string | null) => void;
+  /** Changes a trailhead answer once the survey's under way (the trailhead row on the session sheet). */
+  editTrailhead: (key: TrailheadKey, choice: string | undefined) => void;
+  updateSessionMedia: (key: TrailheadKey, update: (e: Evidence) => Evidence) => void;
   /** Ends the session and sends it. Returns the new submission. */
   submit: (wrapup: Wrapup) => Submission | null;
-  /** Newest first: this phone's sends, then the demo account's past surveys. */
+  /** Yours, newest first: this phone's sends, then the demo account's past surveys. */
   submissions: Submission[];
+  /** Everyone's, for BORP's review side. */
+  allSubmissions: Submission[];
+  updateSubmission: (id: string, update: (s: Submission) => Submission) => void;
+  /** Adds a message to a survey's conversation. */
+  sendMessage: (id: string, from: Message['from'], text: string) => void;
+  /** BORP's decision: send it back with a note, or publish it (with a thank-you). Stamped with the time. */
+  decide: (id: string, status: 'changes' | 'published', note: string) => void;
   /** Settings › Offline trails. */
   offlineCount: number;
   clearOffline: () => void;
@@ -134,7 +187,9 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
   const [draftMedia, setDraftMedia] = useState<Record<string, TrailheadMedia>>({});
   const [session, setSession] = useState<Session | null>(null);
   const [focusPin, setFocusPin] = useState<string | null>(null);
-  const [sent, setSent] = useState<Submission[]>([]);
+  const me = useAccount().user.email;
+  // Everyone's surveys in one list, so what BORP does (a note, an edit, publishing) shows on the surveyor's side
+  const [all, setAll] = useState<Submission[]>(() => [...OTHER_SUBMISSIONS, ...PAST_SUBMISSIONS]);
   const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
 
   useEffect(() => {
@@ -184,6 +239,30 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
   );
   const removePin = useCallback((id: string) => setSession(s => (s ? { ...s, pins: s.pins.filter(p => p.id !== id) } : s)), []);
 
+  const editTrailhead = useCallback(
+    (key: TrailheadKey, choice: string | undefined) => setSession(s => (s ? { ...s, trailhead: { ...s.trailhead, [key]: choice } } : s)),
+    [],
+  );
+  const updateSessionMedia = useCallback(
+    (key: TrailheadKey, update: (e: Evidence) => Evidence) =>
+      setSession(s => (s ? { ...s, trailheadMedia: { ...s.trailheadMedia, [key]: update(s.trailheadMedia[key] ?? NO_EVIDENCE) } } : s)),
+    [],
+  );
+
+  const updateSubmission = useCallback((id: string, update: (s: Submission) => Submission) => setAll(list => list.map(s => (s.id === id ? update(s) : s))), []);
+  const sendMessage = useCallback(
+    (id: string, from: Message['from'], text: string) => {
+      const msg: Message = { id: `m-${Date.now().toString(36)}`, from, text: text.trim(), at: Date.now() };
+      if (msg.text) updateSubmission(id, s => ({ ...s, messages: [...(s.messages ?? []), msg] }));
+    },
+    [updateSubmission],
+  );
+
+  const decide = useCallback(
+    (id: string, status: 'changes' | 'published', note: string) => updateSubmission(id, s => ({ ...s, status, review: { at: Date.now(), note } })),
+    [updateSubmission],
+  );
+
   const answerRecheck = useCallback(
     (key: string, answer: string | undefined) =>
       setSession(s => {
@@ -200,6 +279,7 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
       const elapsed = session.elapsedBefore + (session.resumedAt ? Date.now() - session.resumedAt : 0);
       const sub: Submission = {
         id: `sub-${Date.now().toString(36)}`,
+        by: me,
         trailId: session.trailId,
         sentAt: Date.now(),
         status: 'waiting',
@@ -212,7 +292,7 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
         note: note?.trim() || undefined,
         voice,
       };
-      setSent(list => [sub, ...list]);
+      setAll(list => [sub, ...list]);
       setSession(null);
       setDrafts(({ [session.trailId]: _, ...rest }) => rest);
       setDraftMedia(({ [session.trailId]: _, ...rest }) => rest);
@@ -220,12 +300,14 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
       const key = `send-${sub.id}`;
       timers.current[key] = setTimeout(() => {
         delete timers.current[key];
-        setSent(list => list.map(x => (x.id === sub.id ? { ...x, status: 'review' } : x)));
+        setAll(list => list.map(x => (x.id === sub.id ? { ...x, status: 'review' } : x)));
       }, FAKE_SIGNAL_MS);
       return sub;
     },
-    [session],
+    [session, me],
   );
+
+  const mine = useMemo(() => all.filter(s => s.by === me).sort((a, b) => b.sentAt - a.sentAt), [all, me]);
 
   const value = useMemo<SurveyState>(
     () => ({
@@ -249,12 +331,18 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
       answerRecheck,
       focusPin,
       setFocusPin,
+      editTrailhead,
+      updateSessionMedia,
       submit,
-      submissions: [...sent, ...PAST_SUBMISSIONS],
+      submissions: mine,
+      allSubmissions: all,
+      updateSubmission,
+      sendMessage,
+      decide,
       offlineCount: Object.values(downloads).filter(p => p >= 1).length,
       clearOffline: () => setDownloads(d => Object.fromEntries(Object.entries(d).filter(([, p]) => p < 1))),
     }),
-    [primerSeen, downloads, saveOffline, drafts, answerTrailhead, draftMedia, updateTrailheadMedia, session, startSession, pause, resume, savePin, removePin, answerRecheck, focusPin, submit, sent],
+    [primerSeen, downloads, saveOffline, drafts, answerTrailhead, draftMedia, updateTrailheadMedia, session, startSession, pause, resume, savePin, removePin, answerRecheck, focusPin, editTrailhead, updateSessionMedia, submit, mine, all, updateSubmission, sendMessage, decide],
   );
 
   return <SurveyContext.Provider value={value}>{children}</SurveyContext.Provider>;

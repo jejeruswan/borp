@@ -7,6 +7,9 @@
 // number with a ? for how to measure. Nobody knows their comfortable grade in percent, so slopes are three
 // plain choices: a word (Gentle, Steep…) over the slope drawn as the survey's Level line, with the number
 // small underneath. Big tap targets, works with gloves, nothing to type.
+// Every question (and the optional name) is one grey 15 line over what answers it: no glyph beside it (the
+// tiles already draw the slope, and a width or slope glyph on its own didn't explain itself on trail cards),
+// and the name is a grey filled field like the chips and tiles above it, not an outlined box.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -15,14 +18,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { SubScreen } from '@/components/account/parts';
 import { Chips } from '@/components/survey/parts';
-import { AID_ICON, Icon, type IconName } from '@/components/trails/icons';
+import { AID_ICON, Icon } from '@/components/trails/icons';
 import { Button, Field } from '@/components/ui';
 import { AIDS, LIMIT_CHOICES, type Mobility, aidName, aidOf, fmtLimit, useAccount } from '@/state/account';
 import { colors, overlay } from '@/theme';
 
-const QUESTIONS: { key: 'grade' | 'cross'; icon: IconName; label: string; unit: string; spoken: string }[] = [
-  { key: 'grade', icon: 'slope', label: 'Steepest slope you can manage', unit: '%', spoken: 'percent grade' },
-  { key: 'cross', icon: 'cross', label: 'Most sideways tilt you can manage', unit: '%', spoken: 'percent tilt' },
+const QUESTIONS: { key: 'grade' | 'cross'; label: string; unit: string; spoken: string }[] = [
+  { key: 'grade', label: 'Steepest slope you can manage', unit: '%', spoken: 'percent grade' },
+  { key: 'cross', label: 'Most sideways tilt you can manage', unit: '%', spoken: 'percent tilt' },
 ];
 
 export default function AidScreen() {
@@ -80,15 +83,12 @@ export default function AidScreen() {
         // Keyed by the kind, so its own answers fade in when it changes
         <Animated.View key={draft.aid} entering={FadeIn.duration(220)} style={styles.form}>
           {other ? (
-            <Field
+            <NameQuestion
               label="What do you use?"
-              labelGap={8}
               value={name}
               onChangeText={setName}
               placeholder="Hand cycle, trail chair…"
               autoFocus={!existing}
-              autoCapitalize="sentences"
-              returnKeyType="done"
             />
           ) : null}
           {draft.width !== undefined ? (
@@ -102,7 +102,7 @@ export default function AidScreen() {
           {QUESTIONS.map(q => (
             <Question key={q.key} question={q} value={draft[q.key]!} onChange={v => setDraft(d => d && { ...d, [q.key]: v })} />
           ))}
-          {other ? null : <Field label="Name" labelGap={8} value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} autoCapitalize="sentences" returnKeyType="done" />}
+          {other ? null : <NameQuestion label="Name" value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} />}
         </Animated.View>
       ) : null}
 
@@ -115,6 +115,11 @@ export default function AidScreen() {
   );
 }
 
+/** A typed answer: the question in the same grey line as the others, over a grey filled field. */
+function NameQuestion({ label, ...field }: { label: string; value: string; onChangeText: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
+  return <Field variant="filled" label={label} labelGap={12} autoCapitalize="sentences" returnKeyType="done" {...field} />;
+}
+
 /** Three choices side by side, the number under each. Black once chosen, like chips. Slopes show the slope. */
 function Question({ question: q, value, onChange }: { question: (typeof QUESTIONS)[number]; value: number; onChange: (v: number) => void }) {
   const choices = LIMIT_CHOICES[q.key];
@@ -122,10 +127,9 @@ function Question({ question: q, value, onChange }: { question: (typeof QUESTION
   const chosen = choices.reduce((best, c) => (Math.abs(c.value - value) < Math.abs(best.value - value) ? c : best)).value;
   return (
     <View style={styles.question}>
-      <View style={styles.head}>
-        <Icon name={q.icon} size={20} color={colors.secondary} strokeWidth={1.7} />
-        <Text style={styles.label}>{q.label}</Text>
-      </View>
+      <Text style={styles.label} accessibilityRole="header">
+        {q.label}
+      </Text>
       <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={q.label}>
         {choices.map(c => {
           const on = c.value === chosen;
@@ -168,7 +172,6 @@ function WidthQuestion({ label, measure, value, onChange }: { label: string; mea
   return (
     <View style={styles.question}>
       <View style={styles.head}>
-        <Icon name="width" size={20} color={colors.secondary} strokeWidth={1.7} />
         <Text style={styles.label}>{label}</Text>
         <Pressable
           onPress={() => setHelp(h => !h)}

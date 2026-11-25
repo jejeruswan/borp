@@ -1,4 +1,5 @@
 // Your surveys as rows: the trail's map thumb, its name, then the status as the last line (Airbnb-style).
+// Dividers start under the text, not under the thumb, like iOS lists.
 // The profile shows the first few; the Surveys page shows them all, in the same order.
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -56,7 +57,8 @@ export function SurveyRow({ sub, divider }: { sub: Submission; divider: boolean 
       onPress={() => openSurvey(sub.id)}
       accessibilityRole="button"
       accessibilityLabel={`${trail.name}, ${SUBMISSION_LABEL[sub.status]}, ${note ? `BORP says: ${note}` : formatWhen(sub.sentAt)}`}
-      divider={divider && 'full'}
+      divider={divider && 'inset'}
+      dividerIndent={TEXT_INDENT}
       style={styles.rowTop}>
       <Thumb>
         <TrailSnapshot trail={trail} variant="thumb" />
@@ -90,6 +92,8 @@ function Thumb({ children }: { children: ReactNode }) {
 }
 
 const THUMB = 64;
+/** Where a row's text starts, past the thumb: dividers start there, like iOS lists and the trail page's spots. */
+export const TEXT_INDENT = THUMB + 14;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

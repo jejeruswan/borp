@@ -1,14 +1,17 @@
 // Get ready (step 1 of 3) — not in Figma yet. Done at home or in the car: save the trail's map for
 // offline, check gear, and see what to re-check (resurvey) or what to measure (first survey).
 // The offline map is a real map preview under a white veil; downloading pulls the veil back left to
-// right, so the map fills in as it saves.
+// right, so the map fills in as it saves. Every mark here is black (ring, done disc, ticks): nothing on
+// this page needs you more than the next, so no navy. Bring is a checklist like Reminders: the circle
+// leads, no glyph (the words say it). The measure and re-check rows keep their glyphs: they're the
+// marks the person will see on the map.
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { Section, divider } from '@/components/list';
+import { ListRow, Section, divider } from '@/components/list';
 import { SurveyScreen } from '@/components/survey/parts';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
@@ -18,7 +21,7 @@ import { CAPTURE, GEAR, OFFLINE_PACK_MB, recheckItems } from '@/data/survey';
 import type { Trail } from '@/data/trails';
 import { useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { colors, overlay, trailColors } from '@/theme';
+import { colors, overlay, trailColors, type } from '@/theme';
 
 export default function GetReadyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,8 +72,8 @@ function OfflineMap({ trail }: { trail: Trail }) {
       </View>
       <View style={styles.offlineRow} accessibilityLiveRegion="polite">
         <View style={styles.flex}>
-          <Text style={styles.offlineTitle}>{saved ? 'Map downloaded' : 'Offline map'}</Text>
-          <Text style={styles.detail}>{detail}</Text>
+          <Text style={styles.rowTitle}>{saved ? 'Map downloaded' : 'Offline map'}</Text>
+          <Text style={[type.rowDetail, styles.tabular]}>{detail}</Text>
         </View>
         {status === 'none' ? (
           <PillButton
@@ -97,8 +100,8 @@ function ProgressRing({ progress, size = 30 }: { progress: number; size?: number
   return (
     <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.navyFaint} strokeWidth={3} fill="none" />
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.navy} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${c * progress} ${c}`} />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.hairline} strokeWidth={3} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${c * progress} ${c}`} />
       </Svg>
     </View>
   );
@@ -114,20 +117,19 @@ function Gear() {
         {GEAR.map((g, i) => {
           const on = !!packed[g.key];
           return (
-            <Pressable
+            <ListRow
               key={g.key}
+              divider={i > 0 && 'inset'}
               onPress={() => setPacked(p => ({ ...p, [g.key]: !on }))}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={g.detail ? `${g.label}, ${g.detail}` : g.label}
-              style={({ pressed }) => [styles.row, i > 0 && divider, pressed && styles.pressed]}>
-              <Icon name={g.icon} size={20} color={colors.secondary} strokeWidth={1.7} />
+              accessibilityLabel={g.detail ? `${g.label}, ${g.detail}` : g.label}>
+              <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={14} color={colors.white} strokeWidth={2.6} /> : null}</View>
               <View style={styles.flex}>
                 <Text style={[styles.rowTitle, on && styles.done]}>{g.label}</Text>
-                {g.detail ? <Text style={[styles.detail, on && styles.done]}>{g.detail}</Text> : null}
+                {g.detail ? <Text style={[type.rowDetail, styles.tabular, on && styles.done]}>{g.detail}</Text> : null}
               </View>
-              <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={14} color={colors.white} strokeWidth={2.6} /> : null}</View>
-            </Pressable>
+            </ListRow>
           );
         })}
       </View>
@@ -169,10 +171,12 @@ function WhatToCheck({ trail }: { trail: Trail }) {
 function Row({ icon, title, detail, divider: line }: { icon: IconName; title: string; detail?: string; divider: boolean }) {
   return (
     <View style={[styles.row, line && divider]} accessible accessibilityLabel={detail ? `${title}, ${detail}` : title}>
-      <Icon name={icon} size={20} color={colors.secondary} strokeWidth={1.7} />
+      <View style={styles.glyph}>
+        <Icon name={icon} size={24} color={colors.ink} strokeWidth={1.5} />
+      </View>
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>
-        {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+        {detail ? <Text style={[type.rowDetail, styles.tabular]}>{detail}</Text> : null}
       </View>
     </View>
   );
@@ -180,21 +184,22 @@ function Row({ icon, title, detail, divider: line }: { icon: IconName; title: st
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { opacity: 0.6 },
-  detail: { fontSize: 14, color: colors.secondary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  tabular: { fontVariant: ['tabular-nums'] },
 
   offline: { gap: 14 },
   map: { height: 156, borderRadius: 16, overflow: 'hidden', backgroundColor: trailColors.mapLand },
   // Not downloaded yet: the map is there but faded back
   veil: { position: 'absolute', top: 0, bottom: 0, right: 0, backgroundColor: overlay.veil },
   offlineRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  offlineTitle: { fontSize: 17, fontWeight: '600', color: colors.ink },
-  doneMark: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  doneMark: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 12 },
-  rowTitle: { fontSize: 16, color: colors.ink },
+  // The same height and padding as ListRow, so the checklist and the static lists line up
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 14 },
+  glyph: { width: 24, alignItems: 'center' },
+  // A list item, not a name: 17 regular, like a reminder
+  rowTitle: { fontSize: 17, lineHeight: 22, color: colors.ink },
   // Packed: struck through and greyed, like a ticked reminder
   done: { color: colors.tertiary, textDecorationLine: 'line-through' },
   box: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.quaternary, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  boxOn: { backgroundColor: colors.ink, borderColor: colors.ink },
 });

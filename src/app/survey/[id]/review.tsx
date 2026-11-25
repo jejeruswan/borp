@@ -3,14 +3,16 @@
 // a one-tap answer for each thing the last survey flagged that no pin re-checked ("Still there", "Gone",
 // "Didn't check": a missing pin can mean it's fixed, so ask), voice pins still without details, and an
 // optional note. Send fills up as the answers come in. Trailhead answers aren't repeated here; they were
-// given minutes ago. Back returns to the paused session.
+// given minutes ago. The note is one field with the mic in its corner (no second voice-note button under it).
+// Back returns to the paused session.
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { Section, divider } from '@/components/list';
-import { RecDot, StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
+import { StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
 import { Chips, SurveyScreen } from '@/components/survey/parts';
 import { RouteOverview, sessionMap, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
@@ -19,7 +21,7 @@ import { Button } from '@/components/ui';
 import { pinIcon, pinMark, recheckAnswers, recheckCoverage, recheckWas } from '@/data/survey';
 import { type Session, type VoiceNote, formatElapsed, useElapsed, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
-import { GUTTER, colors } from '@/theme';
+import { GUTTER, colors, spring } from '@/theme';
 
 /** Long enough for the wheel loader to read as "sending", short enough not to feel slow. */
 const SEND_MS = 900;
@@ -44,6 +46,8 @@ export default function WrapUpScreen() {
   const [voice, setVoice] = useState<VoiceNote[]>([]);
   const [rec, setRec] = useState({ recording: false, ms: 0 });
   const [sending, setSending] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const layout = reduceMotion ? undefined : LinearTransition.springify(spring.glide.duration).dampingRatio(spring.glide.dampingRatio);
 
   if (!trail || !session) return null;
 
@@ -130,41 +134,43 @@ export default function WrapUpScreen() {
         </Section>
       ) : null}
 
+      {/* One field: type, or tap the mic in its corner (like dictation in Messages). Recording, the mic
+          widens into the red capsule with the live time, as in the session and at the trailhead */}
       <Section title="Anything else?">
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="Detours, closures, how it felt…"
-          placeholderTextColor={colors.tertiary}
-          multiline
-          accessibilityLabel="Note for BORP about the trail as a whole, optional"
-          style={styles.note}
-        />
+        <View style={styles.noteField}>
+          <Animated.View layout={layout} style={styles.flex}>
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder="Detours, closures, how it felt…"
+              placeholderTextColor={colors.tertiary}
+              multiline
+              accessibilityLabel="Note for BORP about the trail as a whole, optional"
+              style={styles.note}
+            />
+          </Animated.View>
+          <Animated.View layout={layout}>
+            <TapToRecord
+              label="Voice note for BORP"
+              onNote={n => setVoice(list => [...list, n])}
+              onStateChange={setRec}
+              style={({ pressed }) => [styles.mic, pressed && styles.micPressed, rec.recording && styles.micRec]}>
+              {({ recording, ms }) =>
+                recording ? (
+                  <>
+                    <StopSquare size={12} />
+                    <Text style={styles.micTime}>{formatElapsed(ms)}</Text>
+                  </>
+                ) : (
+                  <Icon name="mic" size={22} color={colors.ink} strokeWidth={1.8} />
+                )
+              }
+            </TapToRecord>
+          </Animated.View>
+        </View>
         {voice.map((v, i) => (
           <VoiceNoteRow key={v.uri} note={v} index={i} onRemove={() => setVoice(list => list.filter(x => x !== v))} />
         ))}
-        <TapToRecord
-          label="Voice note for BORP"
-          onNote={n => setVoice(list => [...list, n])}
-          onStateChange={setRec}
-          style={({ pressed }) => [styles.talk, rec.recording && styles.talkRec, pressed && styles.talkPressed]}>
-          {({ recording, ms }) =>
-            recording ? (
-              <>
-                <RecDot />
-                <Text style={[styles.talkText, { color: colors.recording }]}>{formatElapsed(ms)}</Text>
-                <View style={styles.talkStop}>
-                  <StopSquare size={10} />
-                </View>
-              </>
-            ) : (
-              <>
-                <Icon name="mic" size={20} color={colors.ink} strokeWidth={1.8} />
-                <Text style={styles.talkText}>Record a voice note</Text>
-              </>
-            )
-          }
-        </TapToRecord>
       </Section>
     </SurveyScreen>
   );
@@ -176,10 +182,14 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 15, color: colors.ink },
   rowWas: { flex: 1, fontSize: 15, color: colors.tertiary, textAlign: 'right', fontVariant: ['tabular-nums'] },
 
-  note: { minHeight: 96, padding: 14, borderRadius: 14, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', backgroundColor: colors.fill },
-  talk: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, backgroundColor: colors.fill },
-  talkRec: { backgroundColor: colors.recordingTint },
-  talkPressed: { opacity: 0.6 },
-  talkStop: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.recording },
-  talkText: { fontSize: 15, fontWeight: '500', color: colors.ink, fontVariant: ['tabular-nums'] },
+  flex: { flex: 1 },
+  // The grey field holds the text and, in its bottom corner, the mic
+  noteField: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 96, borderRadius: 14, backgroundColor: colors.fill, paddingRight: 6, paddingBottom: 6 },
+  // outlineWidth only affects web previews (the browser's focus ring would outline the text and not the mic)
+  note: { flex: 1, minHeight: 90, paddingTop: 14, paddingLeft: 14, paddingRight: 4, paddingBottom: 8, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', outlineWidth: 0, outlineColor: 'transparent' },
+  mic: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  micPressed: { backgroundColor: colors.pressed },
+  // Min width keeps 0:0x → 1:00 from nudging it
+  micRec: { width: 'auto', minWidth: 96, flexDirection: 'row', gap: 8, paddingHorizontal: 18, backgroundColor: colors.recording },
+  micTime: { fontSize: 15, fontWeight: '600', color: colors.white, fontVariant: ['tabular-nums'] },
 });

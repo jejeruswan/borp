@@ -1,5 +1,6 @@
 // Add a trail — not in Figma yet; styled to match the Trails list and the sign-up forms.
-// For when a surveyor is at a trail that isn't in the database. New trails start as "Not surveyed".
+// For when a surveyor is at a trail that isn't in the database. New trails start as "Not surveyed" and wait
+// for BORP to confirm them (they show as "New" until then); ones BORP adds are confirmed straight away.
 // Starts with where you're standing, shown on a map: pinning it drops a pin on the map and fills in the
 // city and county, so there's less to type. Then the name, and the optional details under one caption.
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ import { Icon } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
 import { Button, Field, type TextInputRef } from '@/components/ui';
 import { type Coords, formatCoords, nearestPlace } from '@/data/places';
+import { useBorp } from '@/state/borp';
 import { useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
 import { colors, overlay, shadow, spring, trailColors } from '@/theme';
@@ -49,6 +51,7 @@ const HERE_MAP = require('../../assets/images/maps/jewel-lake-session.jpg');
 export default function AddTrailScreen() {
   const insets = useSafeAreaInsets();
   const { addTrail } = useTrails();
+  const { me, isAdmin } = useBorp();
   const { device } = useLocation();
   // Prefilled when you came from a search that found nothing
   const params = useLocalSearchParams<{ name?: string }>();
@@ -100,7 +103,7 @@ export default function AddTrailScreen() {
       miles: Number.isFinite(n) && n > 0 ? n : undefined,
       notes,
       ...location,
-    });
+    }, { email: me.email, admin: isAdmin });
     router.back();
     router.push({ pathname: '/trail/[id]', params: { id: trail.id } });
   };

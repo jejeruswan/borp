@@ -61,14 +61,15 @@ export const tabBarClearance = (bottomInset: number) => TAB_BAR_HEIGHT + Math.ma
 const PAD = 4;
 const TAB_W = 64;
 const TAB_H = TAB_BAR_HEIGHT - PAD * 2;
-const FULL_W = TAB_W * 2 + PAD * 2;
 /** Shared by the floating controls that grow or shrink (tab bar, filter capsule), so they move alike. */
 export const DOCK_SPRING = { damping: 24, stiffness: 260, mass: 0.9 } as const;
 const SELECT_SPRING = { damping: 22, stiffness: 280, mass: 0.8 } as const;
 
-type Tab = 'home' | 'profile';
+export type Tab = 'home' | 'review' | 'profile';
 
 type TabBarProps = {
+  /** Home and Profile for everyone; Review in the middle for BORP's admins. */
+  tabs?: Tab[];
   current: Tab;
   onSelect: (tab: Tab) => void;
   /** A glass control on the right, e.g. the list's navy +. */
@@ -78,21 +79,22 @@ type TabBarProps = {
 };
 
 /**
- * Floating tab bar: Home and Profile in one glass pill with a selection that slides to the tab you tap
+ * Floating tab bar: Home and Profile (and Review for BORP) in one glass pill with a selection that slides to the tab you tap
  * (its icon fills). It sits at the left, the same on every tab, so switching doesn't move it; the right is
  * left for the screen's own controls. Always open: a dock that shrinks away hides where things are.
  * Shared by the tabs layout, so the screen swaps at once while the selection slides.
  */
-export function TabBar({ current, onSelect, accessory, blurTarget }: TabBarProps) {
+export function TabBar({ tabs = ['home', 'profile'], current, onSelect, accessory, blurTarget }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const x = useSharedValue(current === 'home' ? 0 : TAB_W);
+  const at = Math.max(0, tabs.indexOf(current)) * TAB_W;
+  const x = useSharedValue(at);
   const bottom = Math.max(insets.bottom - 1, 16);
+  const fullW = TAB_W * tabs.length + PAD * 2;
 
   useEffect(() => {
-    const to = current === 'home' ? 0 : TAB_W;
-    x.set(reduceMotion ? to : withSpring(to, SELECT_SPRING));
-  }, [current, reduceMotion, x]);
+    x.set(reduceMotion ? at : withSpring(at, SELECT_SPRING));
+  }, [at, reduceMotion, x]);
 
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
@@ -104,29 +106,38 @@ export function TabBar({ current, onSelect, accessory, blurTarget }: TabBarProps
 
   return (
     <View pointerEvents="box-none" style={[styles.tabWrap, { bottom }]}>
-      <Glass radius={TAB_BAR_HEIGHT / 2} interactive blurTarget={blurTarget} style={styles.tabs}>
-        <View style={styles.tabRow}>
+      <Glass radius={TAB_BAR_HEIGHT / 2} interactive blurTarget={blurTarget} style={[styles.tabs, { width: fullW }]}>
+        <View style={[styles.tabRow, { width: fullW }]}>
           <Animated.View style={[styles.pill, pill]} />
-          <Pressable
-            style={styles.tab}
-            accessibilityRole="tab"
-            accessibilityLabel="Home"
-            accessibilityState={{ selected: current === 'home' }}
-            onPress={() => go('home')}>
-            {current === 'home' ? <HouseFill /> : <House />}
-          </Pressable>
-          <Pressable
-            style={styles.tab}
-            accessibilityRole="tab"
-            accessibilityLabel="Profile"
-            accessibilityState={{ selected: current === 'profile' }}
-            onPress={() => go('profile')}>
-            <Avatar on={current === 'profile'} />
-          </Pressable>
+          {tabs.map(tab => (
+            <Pressable
+              key={tab}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={TAB_LABEL[tab]}
+              accessibilityState={{ selected: current === tab }}
+              onPress={() => go(tab)}>
+              {tab === 'home' ? current === tab ? <HouseFill /> : <House /> : tab === 'review' ? <Tray on={current === tab} /> : <Avatar on={current === tab} />}
+            </Pressable>
+          ))}
         </View>
       </Glass>
       {accessory ? <View style={styles.accessory}>{accessory}</View> : null}
     </View>
+  );
+}
+
+const TAB_LABEL: Record<Tab, string> = { home: 'Home', review: 'Review', profile: 'Profile' };
+
+/** BORP's review tab: an inbox tray, filled when selected like the house. */
+function Tray({ on }: { on: boolean }) {
+  const body = 'M3.5 13.5 6 5.25c.1-.45.5-.75.96-.75h10.08c.46 0 .86.3.96.75l2.5 8.25v5.25c0 .41-.34.75-.75.75H4.25a.75.75 0 0 1-.75-.75z';
+  const slot = 'M3.5 13.5h4.75l1.25 2.5h5l1.25-2.5h4.75';
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <Path d={body} fill={on ? colors.stone : 'none'} stroke={colors.stone} strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d={slot} stroke={on ? colors.white : colors.stone} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }
 
@@ -153,8 +164,8 @@ const styles = StyleSheet.create({
   tabWrap: { position: 'absolute', left: DOCK_INSET, right: DOCK_INSET, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   accessory: { position: 'absolute', right: 0 },
   // Fill, blur and shadow come from <Glass>
-  tabs: { width: FULL_W, height: TAB_BAR_HEIGHT },
-  tabRow: { flexDirection: 'row', padding: PAD, width: FULL_W },
+  tabs: { height: TAB_BAR_HEIGHT },
+  tabRow: { flexDirection: 'row', padding: PAD },
   tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
   // A faint grey capsule (like iOS 26) reads on both Liquid Glass and the white frost fallback
   pill: { position: 'absolute', top: PAD, left: PAD, width: TAB_W, height: TAB_H, borderRadius: TAB_H / 2, backgroundColor: colors.wash },

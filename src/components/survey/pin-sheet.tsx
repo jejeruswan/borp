@@ -1,9 +1,12 @@
 // Drop-pin steps, shown inside the session's bottom sheet so the dropped pin stays visible on the map:
-// 1. What's here?  2. Measure (against the guideline, with a how-to)  3. Photo / voice / note, then Save.
-// Tapping a pin on the map opens PinView. Not in Figma yet; styled like the other survey screens.
+// 1. What's here? (glyph-over-name tiles, the same tile as step 3)  2. Measure: the question (its ? opens the
+//    how-to), one guideline line that turns into the verdict as you measure, the number + unit centred
+//    between − and +  3. Photo / voice / note, then Save (no subtitle: the map and step 2 already show the pin).
+// Tapping a pin on the map opens PinView: what it is, where, the reading big with a small unit, the same line.
+// Not in Figma yet; styled like the other survey screens.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
@@ -38,7 +41,9 @@ export function useKeyboardHeight() {
 
 function Step({
   title,
+  titleLabel,
   subtitle,
+  help,
   onBack,
   onClose,
   closeLabel = 'Close',
@@ -46,7 +51,11 @@ function Step({
   children,
 }: {
   title: string;
+  /** What VoiceOver reads for the title, when the screen says more than the words (the kind, the pin). */
+  titleLabel?: string;
   subtitle?: string;
+  /** One-line how-to behind a ? beside the title. */
+  help?: string;
   onBack?: () => void;
   onClose?: () => void;
   closeLabel?: string;
@@ -56,6 +65,7 @@ function Step({
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const [helpOpen, setHelpOpen] = useState(false);
   // Leave the top of the map (and the dropped pin) showing
   const maxBody = Math.max(140, height - keyboard - insets.top - (keyboard ? 230 : 330));
   return (
@@ -67,10 +77,28 @@ function Step({
           </Pressable>
         ) : null}
         <View style={styles.flex}>
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+          <View style={[styles.titleRow, !subtitle && styles.titleRowAlone]}>
+            <Text style={styles.title} accessibilityRole="header" accessibilityLabel={titleLabel}>
+              {title}
+            </Text>
+            {help ? (
+              <Pressable
+                onPress={() => setHelpOpen(h => !h)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="How to measure"
+                accessibilityState={{ expanded: helpOpen }}
+                style={({ pressed }) => pressed && surveyStyles.pressed}>
+                <Icon name="help" size={19} color={helpOpen ? colors.navy : colors.tertiary} strokeWidth={1.8} />
+              </Pressable>
+            ) : null}
+          </View>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {help && helpOpen ? (
+            <Animated.Text entering={FadeIn.duration(200)} style={styles.help}>
+              {help}
+            </Animated.Text>
+          ) : null}
         </View>
         {onClose ? (
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={closeLabel} style={({ pressed }) => [styles.headerBtn, pressed && surveyStyles.pressed]}>
@@ -106,11 +134,14 @@ export function KindStep({ pin, onPick, onClose }: { pin: Pin; onPick: (k: PinKi
               accessibilityRole="button"
               accessibilityLabel={`${k.label}. ${k.hint}`}
               style={({ pressed }) => [styles.tile, on && styles.tileOn, pressed && surveyStyles.pressed]}>
-              {/* The glyph and name say it; the hint is for the screen reader */}
-              <Icon name={k.icon} size={24} color={colors.ink} strokeWidth={1.7} />
-              <Text style={styles.tileLabel} numberOfLines={2}>
-                {k.label}
-              </Text>
+              {/* The glyph and name say it; the hint is for the screen reader. Names sit in a two-line slot
+                  so every glyph in a row lines up, whether its name wraps or not */}
+              <Icon name={k.icon} size={26} color={colors.ink} strokeWidth={1.7} />
+              <View style={styles.tileLabelSlot}>
+                <Text style={styles.tileLabel} numberOfLines={2}>
+                  {k.label}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
@@ -136,7 +167,6 @@ export function MeasureStep({
   onNext: () => void;
 }) {
   const k = pinKind(pin.kind!);
-  const [help, setHelp] = useState(false);
   const mark = pinMark(pin);
   const measured = k.measure === 'none' ? !!pin.choice || !k.choices : pin.value !== undefined;
   const skip = () => {
@@ -145,9 +175,11 @@ export function MeasureStep({
   };
 
   return (
+    // The question and the pin's glyph on the map say what this is; VoiceOver hears the kind and place too
     <Step
       title={k.question}
-      subtitle={`${k.label} · ${pinPlace(pin)}`}
+      titleLabel={`${k.question} ${k.label}, ${pinPlace(pin)}`}
+      help={k.howTo}
       onBack={onBack}
       footer={
         <>
@@ -161,55 +193,48 @@ export function MeasureStep({
       }>
       {k.guideline || lastTime ? (
         <View style={styles.context}>
-          {k.guideline ? (
-            <View style={styles.guideLine}>
-              <Text style={styles.guideText}>
-                Guideline <Text style={styles.guideStrong}>{k.guideline}</Text>
-              </Text>
-              {mark ? <Verdict mark={mark} fails={k.fails} /> : null}
-            </View>
-          ) : null}
+          <GuidelineLine kind={k} mark={mark} />
           {lastTime ? <Text style={styles.guideText}>Last time {lastTime}</Text> : null}
         </View>
       ) : null}
 
-      {k.choices ? (
-        <View style={styles.field}>
-          <Text style={styles.fieldLabel}>{k.choiceLabel}</Text>
-          <Chips options={k.choices.map(c => c.label)} value={pin.choice} onChange={choice => onChange({ choice })} label={k.choiceLabel ?? k.label} />
-        </View>
-      ) : null}
+      {/* The title asks the question, so the chips need no caption; the height under them does */}
+      {k.choices ? <Chips options={k.choices.map(c => c.label)} value={pin.choice} onChange={choice => onChange({ choice })} label={k.choiceLabel ?? k.label} /> : null}
       {k.measure === 'inches' ? (
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>{k.key === 'obstacle' ? 'Height' : 'Width'}</Text>
+          {k.choices ? <Text style={styles.fieldLabel}>Height</Text> : null}
           <Stepper value={pin.value} start={k.start ?? 0} onChange={value => onChange({ value })} label={k.key === 'obstacle' ? 'Height in inches' : 'Width in inches'} />
         </View>
       ) : null}
       {k.measure === 'level' ? <LevelReader kind={k} value={pin.value} onChange={value => onChange({ value })} /> : null}
-
-      <View>
-        <Pressable onPress={() => setHelp(h => !h)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: help }} style={styles.inline}>
-          <Icon name="help" size={18} color={colors.navy} />
-          <Text style={surveyStyles.link}>{help ? 'Hide how to measure' : 'How to measure'}</Text>
-        </Pressable>
-        {help ? <Text style={styles.help}>{k.howTo}</Text> : null}
-      </View>
     </Step>
   );
 }
 
-/** Live verdict as you measure: a check and "Meets it", or the words for how it misses (navy). Never a coloured pill. */
-function Verdict({ mark, fails }: { mark: 'ok' | 'warn'; fails?: string }) {
-  const ok = mark === 'ok';
+/**
+ * One line that is first the guideline, then the verdict as you measure: the navy check joins it when the
+ * reading meets it; when it doesn't, navy words say how ("Narrower than 36 in"), which already carry the
+ * guideline. Never a second "Meets it" word, a coloured pill or a warning glyph.
+ */
+function GuidelineLine({ kind, mark }: { kind: PinKindInfo; mark?: 'ok' | 'warn' }) {
+  if (!kind.guideline) return null;
+  if (mark === 'warn')
+    return (
+      <Text style={styles.fails} accessibilityLiveRegion="polite" accessibilityLabel={`${kind.fails ?? `Not ${kind.guideline.toLowerCase()}`}. Guideline ${kind.guideline}`}>
+        {kind.fails ?? `Not ${kind.guideline.toLowerCase()}`}
+      </Text>
+    );
   return (
-    <View style={styles.verdict} accessibilityLiveRegion="polite">
-      <GuidelineMark mark={mark} />
-      <Text style={styles.verdictText}>{ok ? 'Meets it' : (fails ?? 'Check this')}</Text>
+    <View style={styles.inline} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${mark === 'ok' ? 'Meets guideline' : 'Guideline'}, ${kind.guideline}`}>
+      {mark === 'ok' ? <GuidelineMark mark="ok" /> : null}
+      <Text style={styles.guideText}>
+        Guideline <Text style={styles.guideStrong}>{kind.guideline}</Text>
+      </Text>
     </View>
   );
 }
 
-/** − [ 34 ] in + — type it, or nudge it with gloves on. */
+/** − [ 34 in ] + — type it, or nudge it with gloves on. The number and unit sit centred together. */
 function Stepper({ value, start, onChange, label }: { value?: number; start: number; onChange: (v: number | undefined) => void; label: string }) {
   // Keep what they typed ("3." mid-entry) unless the value changed from elsewhere (−/+, Couldn't measure)
   const [text, setText] = useState(value === undefined ? '' : String(value));
@@ -222,22 +247,28 @@ function Stepper({ value, start, onChange, label }: { value?: number; start: num
     <View style={styles.stepper}>
       <StepButton icon="−" label="Less" onPress={() => nudge(-1)} />
       <View style={styles.stepValue}>
-        <TextInput
-          value={shown}
-          onChangeText={t => {
-            const clean = t.replace(/[^0-9.]/g, '');
-            setText(clean);
-            onChange(clean === '' || isNaN(Number(clean)) ? undefined : Number(clean));
-          }}
-          placeholder={String(start)}
-          placeholderTextColor={PLACEHOLDER}
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          maxLength={5}
-          accessibilityLabel={label}
-          style={styles.stepInput}
-        />
-        <Text style={styles.stepUnit}>in</Text>
+        {/* The field is as wide as its number (an invisible copy sizes it), so the unit stays beside it */}
+        <View>
+          <Text style={[styles.stepInput, styles.sizer]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            {shown || String(start)}
+          </Text>
+          <TextInput
+            value={shown}
+            onChangeText={t => {
+              const clean = t.replace(/[^0-9.]/g, '');
+              setText(clean);
+              onChange(clean === '' || isNaN(Number(clean)) ? undefined : Number(clean));
+            }}
+            placeholder={String(start)}
+            placeholderTextColor={PLACEHOLDER}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            maxLength={5}
+            accessibilityLabel={label}
+            style={[styles.stepInput, StyleSheet.absoluteFill]}
+          />
+        </View>
+        <Text style={[styles.stepUnit, value === undefined && styles.levelEmpty]}>in</Text>
       </View>
       <StepButton icon="+" label="More" onPress={() => nudge(1)} />
     </View>
@@ -335,9 +366,18 @@ export function EvidenceStep({ pin, onChange, onBack, onSave }: { pin: Pin; onCh
   return (
     <Step
       title="Show what you saw"
-      subtitle={`${pin.kind ? pinKind(pin.kind).label : 'Pin'}: ${formatPinValue(pin)} · optional`}
+      // The last step and the map already show the pin; Save being ready says this is optional
+      titleLabel={`Show what you saw, optional. ${pin.kind ? pinKind(pin.kind).label : 'Pin'}: ${formatPinValue(pin)}`}
       onBack={onBack}
-      footer={<Button label="Save pin" disabled={rec.recording} onPress={onSave} accessibilityHint={rec.recording ? 'Stop the voice note first' : undefined} style={styles.mainButton} />}>
+      footer={
+        <Button
+          label="Save pin"
+          disabled={rec.recording}
+          onPress={onSave}
+          accessibilityHint={rec.recording ? 'Stop the voice note first' : 'Photos, voice and notes are optional'}
+          style={styles.mainButton}
+        />
+      }>
       {/* Three equal ways in: camera, library, voice */}
       <View style={styles.capture}>
         <CaptureTile icon="camera" label="Take photo" onPress={() => addPhoto('camera')} />
@@ -421,10 +461,13 @@ export function PinView({ pin, onEdit, onDelete, onClose }: { pin: Pin; onEdit: 
       { text: 'Delete', style: 'destructive', onPress: onDelete },
     ]);
 
+  // Name it by what was found ("Rock", "Bench") when the kind's own name is vaguer; the map glyph shows the kind
+  const named = k && k.key !== 'surface' && pin.choice && pin.choice !== 'Other' ? pin.choice : undefined;
   return (
     <Step
-      title={`Pin ${pin.n} · ${k?.label ?? 'Voice note'}`}
-      subtitle={`${pin.mi.toFixed(2)} mi in`}
+      title={named ?? k?.label ?? 'Voice note'}
+      titleLabel={named && k ? `${named}, ${k.label}` : undefined}
+      subtitle={pinPlace(pin)}
       onClose={onClose}
       footer={
         <View style={styles.viewActions}>
@@ -441,17 +484,10 @@ export function PinView({ pin, onEdit, onDelete, onClose }: { pin: Pin; onEdit: 
         </View>
       }>
       {k ? (
-        // The reading, set large like the trail page; the guideline and verdict under it
+        // The reading, big number and small unit like the trail page; the guideline line under it
         <View style={styles.reading}>
-          <Text style={styles.readingValue}>{formatPinValue(pin)}</Text>
-          {k.guideline ? (
-            <View style={styles.guideLine}>
-              <Text style={styles.guideText}>
-                Guideline <Text style={styles.guideStrong}>{k.guideline}</Text>
-              </Text>
-              {mark ? <Verdict mark={mark} fails={k.fails} /> : null}
-            </View>
-          ) : null}
+          <Reading pin={pin} kind={k} named={!!named} />
+          <GuidelineLine kind={k} mark={mark} />
         </View>
       ) : (
         <Text style={surveyStyles.meta}>Add what it is when you can, or leave it for BORP to listen to.</Text>
@@ -475,6 +511,22 @@ export function PinView({ pin, onEdit, onDelete, onClose }: { pin: Pin; onEdit: 
   );
 }
 
+/** `36` big, `in` small. A surface reads as its word; nothing measured shows greyed, like the empty slope. */
+function Reading({ pin, kind, named }: { pin: Pin; kind: PinKindInfo; named: boolean }) {
+  if (pin.value !== undefined) {
+    const level = kind.measure === 'level';
+    return (
+      <Text style={styles.readingValue} accessibilityLabel={level ? `${pin.value.toFixed(1)} percent` : `${pin.value} inches`}>
+        {level ? pin.value.toFixed(1) : pin.value}
+        <Text style={styles.readingUnit}>{level ? '%' : ' in'}</Text>
+      </Text>
+    );
+  }
+  // The title already says what it is ("Rock"); say only that it wasn't measured
+  if (named) return kind.measure === 'none' ? null : <Text style={[styles.readingValue, styles.readingEmpty]}>Not measured</Text>;
+  return <Text style={[styles.readingValue, !pin.choice && styles.readingEmpty]}>{formatPinValue(pin)}</Text>;
+}
+
 /** Navy check for re-check rows the survey has covered; the row's label already says "checked" to VoiceOver. */
 export function Checked() {
   return <CheckCircle size={20} color={colors.navy} />;
@@ -492,7 +544,10 @@ const styles = StyleSheet.create({
   step: { gap: 20 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: FILL, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '600', color: colors.ink },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // Centred on the 36pt back button when there's no line under it
+  titleRowAlone: { minHeight: 36 },
+  title: { flexShrink: 1, fontSize: 20, lineHeight: 25, fontWeight: '600', color: colors.ink },
   subtitle: { fontSize: 15, lineHeight: 20, color: colors.secondary, marginTop: 2, fontVariant: ['tabular-nums'] },
   mainButton: { height: 56, borderRadius: 28 },
   quiet: { alignSelf: 'center', height: 40, justifyContent: 'center', paddingHorizontal: 16 },
@@ -502,18 +557,20 @@ const styles = StyleSheet.create({
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   // Big filled targets (gloves, sun), three across so the map stays in view: no outline until chosen
-  tile: { flexBasis: '30%', flexGrow: 1, minHeight: 92, padding: 14, gap: 10, justifyContent: 'space-between', borderRadius: 16, backgroundColor: FILL, borderWidth: 1.5, borderColor: 'transparent' },
+  // Same tile as Show what you saw's (glyph over name, centred, 96 high) so the flow has one tile
+  tile: { flexBasis: '30%', flexGrow: 1, height: 96, paddingHorizontal: 8, gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: FILL, borderWidth: 1.5, borderColor: 'transparent' },
   tileOn: { borderColor: colors.navy, backgroundColor: colors.white },
-  tileLabel: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: colors.ink },
+  tileLabelSlot: { height: 38, justifyContent: 'center' },
+  tileLabel: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: colors.ink, textAlign: 'center' },
 
   context: { gap: 4 },
-  guideLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   guideText: { fontSize: 15, lineHeight: 20, color: colors.secondary },
   guideStrong: { fontWeight: '600', color: colors.ink },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  verdictText: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  reading: { gap: 8 },
-  readingValue: { fontSize: 28, lineHeight: 34, fontWeight: '600', letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  fails: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.navy },
+  reading: { gap: 4 },
+  readingValue: { fontSize: 32, lineHeight: 38, fontWeight: '600', letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  readingUnit: { fontSize: 17, fontWeight: '500', letterSpacing: 0, color: colors.tertiary },
+  readingEmpty: { color: PLACEHOLDER },
 
   field: { gap: 10 },
   fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.tertiary },
@@ -523,8 +580,10 @@ const styles = StyleSheet.create({
   stepBtn: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: FILL },
   stepBtnText: { fontSize: 26, fontWeight: '400', color: colors.ink, marginTop: -2 },
   stepValue: { flex: 1, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16, backgroundColor: FILL },
-  stepInput: { minWidth: 48, fontSize: 30, fontWeight: '600', color: colors.ink, textAlign: 'right', fontVariant: ['tabular-nums'], padding: 0 },
-  stepUnit: { fontSize: 18, color: colors.secondary },
+  stepInput: { minWidth: 24, fontSize: 30, fontWeight: '600', color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'], padding: 0 },
+  sizer: { opacity: 0, paddingHorizontal: 2 },
+  // Big number, small unit, like the reading on a saved pin
+  stepUnit: { fontSize: 17, fontWeight: '500', color: colors.tertiary, marginTop: 6 },
 
   level: { gap: 4 },
   levelValue: { fontSize: 44, lineHeight: 52, fontWeight: '600', letterSpacing: -0.6, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },

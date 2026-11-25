@@ -66,16 +66,18 @@ export function Section({ title, variant = 'caption', onPress, accessibilityHint
 type ListRowProps = Omit<PressableProps, 'style' | 'children'> & {
   /** A hairline above the row. inset: inside the gutter, like iOS lists. full: edge to edge. */
   divider?: 'inset' | 'full' | false;
+  /** How far past the gutter an inset divider starts, e.g. past a thumbnail so it starts under the text. */
+  dividerIndent?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
 /** A row that runs full bleed, so its pressed highlight goes edge to edge while its content stays in the
  *  gutter. Lay out whatever goes inside; the row only brings the bleed, the press and the divider. */
-export function ListRow({ divider: line, style, children, ...rest }: ListRowProps) {
+export function ListRow({ divider: line, dividerIndent = 0, style, children, ...rest }: ListRowProps) {
   return (
     <Pressable {...rest} style={({ pressed }) => [styles.row, line === 'full' && divider, pressed && styles.rowPressed, style]}>
-      {line === 'inset' ? <View style={styles.insetDivider} /> : null}
+      {line === 'inset' ? <View style={[styles.insetDivider, { left: GUTTER + dividerIndent }]} /> : null}
       {children}
     </Pressable>
   );

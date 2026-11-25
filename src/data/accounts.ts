@@ -3,6 +3,8 @@ export type Account = { email: string; name: string; password: string; /** Bundl
 
 export const DEMO_ACCOUNTS: Account[] = [
   { email: 'demo@borp.org', name: 'Jesslyn Ruswan', password: 'Trails2026!', photo: require('../../assets/images/photos/loopy.jpg') },
+  // BORP's coordinator: the owner of the review side (src/app/(tabs)/review.tsx)
+  { email: 'bonnie@borp.org', name: 'Bonnie', password: 'Trails2026!' },
 ];
 
 export const findAccount = (email: string) =>

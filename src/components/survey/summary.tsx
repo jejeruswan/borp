@@ -1,5 +1,6 @@
 // What a finished survey looks like, shared by Review and send (src/app/survey/[id]/review.tsx), the Sent
 // screen and a survey opened from the profile. Not in Figma yet; styled like the trail details screen.
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/trails/icons';
@@ -10,9 +11,6 @@ import { surveyStyles } from './parts';
 import { PinBubble } from './session-map';
 
 /* ---------- Dates ---------- */
-
-/** Oct 28, 2026 */
-export const formatDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** Today, Yesterday, Oct 19, or Apr 27, 2025 for other years */
 export function formatWhen(ms: number) {
@@ -55,10 +53,11 @@ export function PinBadge({ pin }: { pin: Pin }) {
 export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean; onPress?: () => void }) {
   const k = pin.kind ? pinKind(pin.kind) : undefined;
   const mark = pinMark(pin);
-  // The photo shows itself at the end of the row; only voice notes need words
+  // The photo shows itself at the end of the row; only voice notes need words, and not on a voice pin,
+  // whose mic badge already says it
   const photo = pin.photos[0];
   const photos = pin.photos.length ? `, ${pin.photos.length} photo${pin.photos.length > 1 ? 's' : ''}` : '';
-  const media = pin.voice.length ? `${pin.voice.length} voice` : '';
+  const media = k && pin.voice.length ? `${pin.voice.length} voice` : '';
   return (
     <Pressable
       onPress={onPress}
@@ -103,16 +102,17 @@ export const submissionNeedsYou = (status: SubmissionStatus) => status === 'chan
 type StepState = 'done' | 'now' | 'warn' | 'next';
 
 /** Sent → BORP reviews it → On Access California, with where this survey is. BORP's note, if they wrote
- *  one, hangs off the step it came with, as a message: it's a person talking, so it gets a bubble. */
-export function NextSteps({ status, sentAt, reviewedAt, note }: { status: SubmissionStatus; sentAt: number; reviewedAt?: number; note?: string }) {
+ *  one, hangs off the step it came with, as a message: it's a person talking, so it gets a bubble. The
+ *  conversation that follows (`thread`: replies, a reply field) carries on right under it. */
+export function NextSteps({ status, sentAt, reviewedAt, note, thread }: { status: SubmissionStatus; sentAt: number; reviewedAt?: number; note?: string; thread?: ReactNode }) {
   const steps: { title: string; detail: string; state: StepState; note?: string }[] = [
     status === 'waiting'
       ? { title: 'Waiting for signal', detail: 'Sends by itself. You can close the app.', state: 'now' }
-      : { title: 'Sent to BORP', detail: formatDay(sentAt), state: 'done' },
+      : { title: 'Sent to BORP', detail: formatWhen(sentAt), state: 'done' },
     status === 'changes'
-      ? { title: 'BORP asked for a change', detail: reviewedAt ? formatDay(reviewedAt) : 'See their note', state: 'warn', note }
+      ? { title: 'BORP asked for a change', detail: reviewedAt ? formatWhen(reviewedAt) : 'See their note', state: 'warn', note }
       : status === 'published'
-        ? { title: 'Reviewed by BORP', detail: reviewedAt ? formatDay(reviewedAt) : 'Approved', state: 'done', note }
+        ? { title: 'Reviewed by BORP', detail: reviewedAt ? formatWhen(reviewedAt) : 'Approved', state: 'done', note }
         : { title: 'BORP reviews it', detail: 'Usually within a week. We’ll let you know.', state: status === 'review' ? 'now' : 'next' },
     status === 'published'
       ? { title: 'On Access California', detail: 'Anyone planning a visit can see it', state: 'done' }
@@ -137,6 +137,7 @@ export function NextSteps({ status, sentAt, reviewedAt, note }: { status: Submis
                 <Text style={styles.bubbleText}>{s.note}</Text>
               </View>
             ) : null}
+            {s.note && thread ? <View style={styles.thread}>{thread}</View> : null}
           </View>
         </View>
       ))}
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   rowLabel: { fontSize: 15, fontWeight: '600', color: colors.ink },
   rowMi: { fontWeight: '400', color: colors.tertiary, fontVariant: ['tabular-nums'] },
-  rowValue: { fontSize: 14, color: colors.secondary, marginTop: 2 },
+  rowValue: { fontSize: 15, color: colors.secondary, marginTop: 2 },
   rowNeeds: { color: colors.navy, fontWeight: '500' },
   rowPhoto: { width: 52, height: 52, borderRadius: 10, backgroundColor: colors.fill },
 
@@ -172,9 +173,10 @@ const styles = StyleSheet.create({
   line: { flex: 1, width: 1.5, marginVertical: 3, backgroundColor: colors.hairline },
   lineDone: { backgroundColor: colors.ink },
   stepBody: { flex: 1, gap: 3, paddingBottom: 20 },
-  stepTitle: { fontSize: 16, fontWeight: '600', color: colors.ink },
+  stepTitle: { fontSize: 17, fontWeight: '600', color: colors.ink },
   stepTitleNext: { color: colors.tertiary },
   // Message bubble, tail corner top-left toward the step it answers (Messages / Airbnb inbox)
   bubble: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 20, borderTopLeftRadius: 6, backgroundColor: colors.fill },
   bubbleText: { fontSize: 15, lineHeight: 21, color: colors.ink },
+  thread: { marginTop: 12, gap: 12 },
 });

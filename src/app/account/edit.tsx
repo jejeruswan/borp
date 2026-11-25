@@ -1,5 +1,7 @@
 // Personal info (edit profile) — not in Figma yet. Same fields as sign-up's "We would love to know you" (src/app/profile.tsx)
-// plus a photo. Email is read-only: it's how BORP knows whose surveys are whose.
+// plus a photo. Grey filled fields under a grey 15 line, like How you go (the outlined box is the auth screens').
+// Email is read-only (it's how BORP knows whose surveys are whose), so it's plain text, not a greyed box;
+// how to change it goes to VoiceOver.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -52,8 +54,9 @@ export default function EditProfileScreen() {
 
       <View style={styles.fields}>
         <Field
+          variant="filled"
           label="Name"
-          labelGap={8}
+          labelGap={12}
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
@@ -62,17 +65,20 @@ export default function EditProfileScreen() {
           error={valid ? undefined : 'Add your name so BORP knows who surveyed.'}
         />
         <Field
+          variant="filled"
           label="Phone number"
-          labelGap={8}
+          labelGap={12}
           value={phone}
           onChangeText={v => setPhone(v.replace(/[^\d\s+()-]/g, ''))}
           keyboardType="phone-pad"
           autoComplete="tel"
           textContentType="telephoneNumber"
         />
-        <View style={styles.readonly}>
-          <Field label="Email" labelGap={8} readOnly value={user.email} />
-          <Text style={styles.hint}>To change your email, contact BORP.</Text>
+        <View style={styles.readonly} accessible accessibilityLabel={`Email, ${user.email}`} accessibilityHint="To change your email, contact BORP">
+          <Text style={styles.label}>Email</Text>
+          <Text style={styles.email} numberOfLines={1}>
+            {user.email}
+          </Text>
         </View>
       </View>
     </SubScreen>
@@ -98,7 +104,9 @@ const styles = StyleSheet.create({
     ...shadow.raised,
   },
   remove: { fontSize: 15, fontWeight: '500', color: colors.secondary },
-  fields: { gap: 20 },
-  readonly: { gap: 6 },
-  hint: { fontSize: 13, color: colors.tertiary },
+  fields: { gap: 24 },
+  // The same 15 grey line as the fields' labels, then the address as the fields' text, with no box
+  readonly: { gap: 12 },
+  label: { fontSize: 15, color: colors.secondary },
+  email: { fontSize: 15, color: colors.ink },
 });

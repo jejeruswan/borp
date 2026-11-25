@@ -1,4 +1,4 @@
-// Home and Profile as tabs. Both screens stay mounted, so switching is instant (no fade) and each keeps
+// Home and Profile as tabs, with Review between them for BORP's admins. Both screens stay mounted, so switching is instant (no fade) and each keeps
 // its scroll position. They share one dock that never reloads: its selection slides while the screen swaps.
 import { type ComponentRef, type RefObject, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,7 +8,8 @@ import { TabList, TabSlot, TabTrigger, Tabs, useTabTrigger } from 'expo-router/u
 
 import { Glass } from '@/components/glass';
 import { Plus } from '@/components/icons';
-import { TAB_BAR_HEIGHT, TabBar } from '@/components/trails/parts';
+import { TAB_BAR_HEIGHT, type Tab, TabBar } from '@/components/trails/parts';
+import { useBorp } from '@/state/borp';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
@@ -22,6 +23,7 @@ export default function TabsLayout() {
       {/* Declares the tabs; the dock is what you see and tap */}
       <TabList style={styles.hidden}>
         <TabTrigger name="trails" href="/trails" />
+        <TabTrigger name="review" href="/review" />
         <TabTrigger name="account" href="/account" />
       </TabList>
       <Dock blurTarget={contentRef} />
@@ -31,12 +33,14 @@ export default function TabsLayout() {
 
 function Dock({ blurTarget }: { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
   const { getTrigger, switchTab } = useTabTrigger({ name: 'trails' });
-  const current = getTrigger('account')?.isFocused ? 'profile' : 'home';
+  const { isAdmin } = useBorp();
+  const current: Tab = getTrigger('account')?.isFocused ? 'profile' : getTrigger('review')?.isFocused ? 'review' : 'home';
 
   return (
     <TabBar
+      tabs={isAdmin ? ['home', 'review', 'profile'] : ['home', 'profile']}
       current={current}
-      onSelect={tab => switchTab(tab === 'home' ? 'trails' : 'account', {})}
+      onSelect={tab => switchTab(tab === 'home' ? 'trails' : tab === 'review' ? 'review' : 'account', {})}
       blurTarget={blurTarget}
       accessory={
         current === 'home' ? (

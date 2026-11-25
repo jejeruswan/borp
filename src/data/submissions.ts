@@ -1,8 +1,10 @@
-// Placeholder survey history for the demo account (Jesslyn Ruswan), so the profile has something to show.
+// Placeholder survey history for the demo account (Jesslyn Ruswan), so the profile has something to show,
+// and other volunteers' surveys (OTHER_SUBMISSIONS) so BORP's review side has a queue. Made up, like the people.
 // Dates line up with src/data/trails.ts: the published Crissy Field, Nimitz Way and Verna Dunshee surveys
 // are those trails' 2025 volunteer surveys; the two recent ones are on never-surveyed trails because they
 // aren't published yet.
 import type { Pin, Submission } from '@/state/survey';
+import { JESSLYN } from './people';
 import { PIN_PHOTOS } from './pin-photos';
 import type { PinKind } from './survey';
 import { SESSION_SIZE, TRAIL_SESSION_MAPS } from './trail-session-maps';
@@ -63,6 +65,7 @@ const MIN = 60_000;
 export const PAST_SUBMISSIONS: Submission[] = [
   {
     id: 'sub-quarry',
+    by: JESSLYN,
     trailId: 'quarry-lakes',
     sentAt: day('2026-10-25'),
     status: 'review',
@@ -75,6 +78,7 @@ export const PAST_SUBMISSIONS: Submission[] = [
   },
   {
     id: 'sub-pinole',
+    by: JESSLYN,
     trailId: 'point-pinole',
     sentAt: day('2026-10-19'),
     status: 'changes',
@@ -87,9 +91,11 @@ export const PAST_SUBMISSIONS: Submission[] = [
       at: day('2026-10-22'),
       note: 'Thanks Jesslyn! Pin 1 says 31 in wide, which would make the trail inaccessible. Could you re-measure it next time you’re out, and add a photo with the tape in it?',
     },
+    messages: [{ id: 'm-pinole-1', from: 'surveyor', text: 'Will do! I’m going back on Saturday with a tape.', at: day('2026-10-23') }],
   },
   {
     id: 'sub-verna',
+    by: JESSLYN,
     trailId: 'verna-dunshee',
     sentAt: day('2025-08-17'),
     status: 'published',
@@ -102,6 +108,7 @@ export const PAST_SUBMISSIONS: Submission[] = [
   },
   {
     id: 'sub-nimitz',
+    by: JESSLYN,
     trailId: 'nimitz-way',
     sentAt: day('2025-06-14'),
     status: 'published',
@@ -115,6 +122,7 @@ export const PAST_SUBMISSIONS: Submission[] = [
   },
   {
     id: 'sub-crissy',
+    by: JESSLYN,
     trailId: 'crissy-field',
     sentAt: day('2025-04-27'),
     status: 'published',
@@ -124,5 +132,87 @@ export const PAST_SUBMISSIONS: Submission[] = [
     pins: pins('crissy-field', 15, 1.3, [2, 9], { 2: photo('looseGravel'), 9: photo('hillside') }),
     voice: [],
     review: { at: day('2025-05-03'), note: 'Great survey, published to Access California.' },
+  },
+];
+
+/** Other volunteers' surveys: what lands in BORP's queue. The two West Shore surveys are the same trail
+ *  surveyed a day apart, so they show up to merge; Daniel's note has the typos BORP fixes before publishing. */
+export const OTHER_SUBMISSIONS: Submission[] = [
+  {
+    id: 'sub-chabot-daniel',
+    by: 'daniel.ortiz@example.com',
+    trailId: 'lake-chabot',
+    sentAt: day('2026-10-27'),
+    status: 'review',
+    elapsed: 58 * MIN,
+    miles: 2.2,
+    trailhead: { parking: 'Van accessible', restroom: 'Not accessible', sign: 'Length only', water: 'Standing only' },
+    pins: pins('lake-chabot', 6, 2.2, [1, 3], { 1: { value: 34, ...photo('narrowMakiki') }, 3: { value: 7.1 }, 4: { choice: 'Rut', value: 1 } }),
+    note: 'Teh path gets narow by the bridge near the marina, and theres a rut after it. Restroom door is to heavy to open from a chair.',
+    voice: [],
+  },
+  {
+    id: 'sub-chabot-maya',
+    by: 'maya.chen@example.com',
+    trailId: 'lake-chabot',
+    sentAt: day('2026-10-26'),
+    status: 'review',
+    elapsed: 49 * MIN,
+    miles: 2.2,
+    trailhead: { parking: 'Van accessible', restroom: 'Accessible', sign: 'Length only', water: 'None' },
+    pins: pins('lake-chabot', 7, 2.2, [1, 3], { 1: { value: 31 }, 3: { value: 6.8, ...photo('uphill') }, 5: { value: 2.4 } }),
+    voice: [],
+  },
+  {
+    id: 'sub-coyote-priya',
+    by: 'priya.nair@example.com',
+    trailId: 'coyote-hills',
+    sentAt: day('2026-10-24'),
+    status: 'review',
+    elapsed: 72 * MIN,
+    miles: 3.5,
+    trailhead: { parking: 'Van accessible', restroom: 'Accessible', sign: 'No sign', water: 'Seated height' },
+    pins: pins('coyote-hills', 8, 3.5, [2, 6], { 2: photo('looseGravel'), 6: { choice: 'Gate', ...photo('gate') }, 7: photo('hillside') }),
+    note: 'Windy but the path is wide the whole way. The gate at the north end is heavy, someone in a chair would need help.',
+    voice: [],
+  },
+  {
+    id: 'sub-lands-maya',
+    by: 'maya.chen@example.com',
+    trailId: 'lands-end',
+    sentAt: day('2026-03-08'),
+    status: 'published',
+    elapsed: 66 * MIN,
+    miles: 3.4,
+    trailhead: { parking: 'Van accessible', restroom: 'Accessible', sign: 'Full info', water: 'Seated height' },
+    pins: pins('lands-end', 10, 3.4, [4, 8]),
+    voice: [],
+    review: { at: day('2026-03-12'), note: 'Published, thank you Maya!' },
+  },
+  {
+    id: 'sub-crissy-priya',
+    by: 'priya.nair@example.com',
+    trailId: 'crissy-field',
+    sentAt: day('2026-05-17'),
+    status: 'published',
+    elapsed: 40 * MIN,
+    miles: 1.3,
+    trailhead: { parking: 'Van accessible', restroom: 'Accessible', sign: 'Full info', water: 'Seated height' },
+    pins: pins('crissy-field', 9, 1.3, [2]),
+    voice: [],
+    review: { at: day('2026-05-20'), note: 'Published.' },
+  },
+  {
+    id: 'sub-nimitz-alex',
+    by: 'alex.kim@example.com',
+    trailId: 'nimitz-way',
+    sentAt: day('2026-05-30'),
+    status: 'published',
+    elapsed: 101 * MIN,
+    miles: 4.1,
+    trailhead: { parking: 'Accessible, not van', restroom: 'Accessible', sign: 'Full info', water: 'None' },
+    pins: pins('nimitz-way', 12, 4.1, [5]),
+    voice: [],
+    review: { at: day('2026-06-02'), note: 'Published, thanks Alex.' },
   },
 ];

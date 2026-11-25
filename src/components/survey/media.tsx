@@ -21,7 +21,6 @@ import { XSmall } from '@/components/icons';
 import { Icon } from '@/components/trails/icons';
 import { type Photo, formatElapsed, type VoiceNote } from '@/state/survey';
 import { colors } from '@/theme';
-import { HAIR, surveyStyles } from './parts';
 
 /** Anything shorter is treated as a slip of the thumb, not a note. */
 const MIN_NOTE_MS = 700;
@@ -190,11 +189,17 @@ export function RecDot({ size = 9 }: { size?: number }) {
 
 /* ---------- Playback ---------- */
 
+/**
+ * A recorded voice note as a grey capsule, like an audio message in Messages: the same fill as the chips and
+ * note fields around it, not an outlined box. Everything but the × plays and pauses (a big target for gloves);
+ * × at the capsule's end deletes.
+ */
 export function VoiceNoteRow({ note, index, onRemove }: { note: VoiceNote; index: number; onRemove?: () => void }) {
   const player = useAudioPlayer({ uri: note.uri });
   const status = useAudioPlayerStatus(player);
   const total = status.duration || note.ms / 1000;
   const progress = total ? Math.min(1, status.currentTime / total) : 0;
+  const name = `voice note ${index + 1}`;
 
   function toggle() {
     if (status.playing) return player.pause();
@@ -206,18 +211,23 @@ export function VoiceNoteRow({ note, index, onRemove }: { note: VoiceNote; index
     <View style={styles.note}>
       <Pressable
         onPress={toggle}
-        hitSlop={6}
         accessibilityRole="button"
-        accessibilityLabel={`${status.playing ? 'Pause' : 'Play'} voice note ${index + 1}`}
-        style={({ pressed }) => [styles.play, pressed && surveyStyles.pressed]}>
-        <Icon name={status.playing ? 'pause' : 'play'} size={16} color={colors.white} strokeWidth={2.2} />
+        accessibilityLabel={`${status.playing ? 'Pause' : 'Play'} ${name}, ${formatElapsed(note.ms)}`}
+        style={({ pressed }) => [styles.notePlay, !onRemove && styles.noteBare, pressed && styles.notePressed]}>
+        <View style={styles.play}>
+          <Icon name={status.playing ? 'pause' : 'play'} size={16} color={colors.white} strokeWidth={2.2} />
+        </View>
+        <View style={styles.noteTrack}>
+          <View style={[styles.noteFill, { width: `${progress * 100}%` }]} />
+        </View>
+        <Text style={styles.noteTime}>{formatElapsed(status.playing ? status.currentTime * 1000 : note.ms)}</Text>
       </Pressable>
-      <View style={styles.noteTrack}>
-        <View style={[styles.noteFill, { width: `${progress * 100}%` }]} />
-      </View>
-      <Text style={styles.noteTime}>{formatElapsed(status.playing ? status.currentTime * 1000 : note.ms)}</Text>
       {onRemove ? (
-        <Pressable onPress={onRemove} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Delete voice note ${index + 1}`}>
+        <Pressable
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${name}`}
+          style={({ pressed }) => [styles.noteRemove, pressed && styles.notePressed]}>
           <XSmall color={colors.stone} />
         </Pressable>
       ) : null}
@@ -241,9 +251,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, ...HAIR },
-  play: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  noteTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.pressed, overflow: 'hidden' },
+  // 48 high like a chip row's tap target; the play disc sits 6 in from the round end
+  note: { flexDirection: 'row', height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.fill },
+  notePlay: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 6, paddingRight: 6 },
+  noteBare: { paddingRight: 18 },
+  notePressed: { backgroundColor: colors.pressed },
+  play: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  noteTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.hairline, overflow: 'hidden' },
   noteFill: { height: '100%', backgroundColor: colors.ink },
   noteTime: { fontSize: 13, color: colors.secondary, fontVariant: ['tabular-nums'], minWidth: 34, textAlign: 'right' },
+  // × fills the capsule's height at its end, so the delete target is 48 tall
+  noteRemove: { width: 44, alignItems: 'center', justifyContent: 'center', paddingRight: 4 },
 });

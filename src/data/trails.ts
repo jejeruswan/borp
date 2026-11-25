@@ -39,10 +39,17 @@ export type Trail = {
   water?: string;
   conditions?: Condition[];
   trailhead?: Record<TrailheadKey, TrailheadItem>;
-  /** Added from the app in this session (not in the database yet). */
+  /** Added from the app and not confirmed by BORP yet. */
   isNew?: boolean;
   /** Notes typed in when the trail was added. */
   addedNotes?: string;
+  /** Who added it from the app (a person's email, src/data/people.ts) and when. */
+  addedBy?: string;
+  addedAt?: number;
+  /** BORP wants it surveyed soon. Shown to its volunteer and in BORP's lists, not on the public page. */
+  priority?: boolean;
+  /** The volunteer BORP asked to survey it (a person's email). */
+  assignee?: string;
 };
 
 export const STATUS_LABEL: Record<TrailStatus, string> = {
@@ -51,7 +58,7 @@ export const STATUS_LABEL: Record<TrailStatus, string> = {
   current: 'Up to date',
 };
 
-const width = (inches: number): Condition => ({
+export const width = (inches: number): Condition => ({
   icon: 'width',
   label: 'Narrowest width',
   value: `${inches} in`,
@@ -59,12 +66,12 @@ const width = (inches: number): Condition => ({
   note: 'Min. 36 in',
 });
 
-const grade = (pct: number): Condition =>
+export const grade = (pct: number): Condition =>
   pct <= 5
     ? { icon: 'slope', label: 'Steepest grade', value: `${pct}%`, mark: 'ok', note: 'Max. 5% any length' }
     : { icon: 'slope', label: 'Steepest grade', value: `${pct}%`, mark: 'warn', note: 'Allowed up to 200 ft' };
 
-const cross = (pct: number): Condition => ({
+export const cross = (pct: number): Condition => ({
   icon: 'cross',
   label: 'Cross slope',
   value: `${pct}%`,
@@ -72,7 +79,7 @@ const cross = (pct: number): Condition => ({
   note: 'Max. 5%',
 });
 
-const surface = (value: string, note = 'Firm and stable', mark: Mark = 'ok'): Condition => ({
+export const surface = (value: string, note = 'Firm and stable', mark: Mark = 'ok'): Condition => ({
   icon: 'surface',
   label: 'Surface',
   value,
@@ -80,7 +87,7 @@ const surface = (value: string, note = 'Firm and stable', mark: Mark = 'ok'): Co
   note,
 });
 
-const obstacles = (value = 'None found', note?: string, mark: Mark = 'ok'): Condition => ({
+export const obstacles = (value = 'None found', note?: string, mark: Mark = 'ok'): Condition => ({
   icon: 'rock',
   label: 'Obstacles',
   value,

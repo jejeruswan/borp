@@ -1,21 +1,22 @@
 // Shared pieces for the profile and settings screens — not in Figma yet; styled like the trail screens
 // (flat white, 24pt gutter, hairlines instead of boxes, round glass back button, large title that tucks
 // into a frosted bar as you scroll, like iOS).
-import { Children, type ReactNode } from 'react';
+import { Children, type ReactElement, type ReactNode, cloneElement, isValidElement } from 'react';
 import { Image, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { BackButton, BottomBar, TitleBar } from '@/components/layout';
-import { Chevron, ListRow, Section, divider } from '@/components/list';
+import { Chevron, ListRow, Section } from '@/components/list';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { type User, initials, photoSource } from '@/state/account';
 import { GUTTER, colors, layout, type } from '@/theme';
 
 /* ---------- Avatar ---------- */
 
-/** Your photo, or your initials on navy. */
+/** Your photo, or your initials in grey on the grey fill (a placeholder, not an accent: a column of navy
+ *  discs was the loudest thing on BORP's lists). */
 export function ProfileAvatar({ user, size = 72 }: { user: Pick<User, 'name' | 'photo'>; size?: number }) {
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (user.photo) return <Image source={photoSource(user.photo)} style={[round, styles.photo]} accessibilityLabel="Your photo" accessibilityIgnoresInvertColors />;
@@ -33,12 +34,15 @@ type SubScreenProps = {
   subtitle?: string;
   /** Pinned bottom bar, e.g. a Save button. */
   cta?: ReactNode;
+  /** Space between the body's blocks. Settings' caption-over-rows groups use 24, so about 40 of white sits
+   *  between one group's last row and the next caption, like the profile and the trail page. */
+  gap?: number;
   children: ReactNode;
 };
 
 /** Pushed profile screen: round back button, large title, scrolling body. The title slides into a
  *  frosted bar once it scrolls under the back button. */
-export function SubScreen({ title, subtitle, cta, children }: SubScreenProps) {
+export function SubScreen({ title, subtitle, cta, gap, children }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(e => {
@@ -50,7 +54,7 @@ export function SubScreen({ title, subtitle, cta, children }: SubScreenProps) {
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + layout.barHeight + 8, paddingBottom: (cta ? 120 : 48) + insets.bottom }]}
+        contentContainerStyle={[styles.content, gap != null && { gap }, { paddingTop: insets.top + layout.barHeight + 8, paddingBottom: (cta ? 120 : 48) + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets>
@@ -71,16 +75,15 @@ export function SubScreen({ title, subtitle, cta, children }: SubScreenProps) {
 
 /* ---------- Grouped rows ---------- */
 
-/** A quiet caption over rows split by hairlines, with an optional footnote. No card around it. */
+/** A quiet caption over rows split by hairlines, with an optional footnote. No card around it. Each row
+ *  draws its own hairline, starting under its words (past a glyph), like iOS lists and the profile. A group
+ *  whose rows are all hidden disappears with its caption. */
 export function Group({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const rows = Children.toArray(children).filter(Boolean);
+  if (!rows.length) return null;
   const body = (
     <View>
-      {rows.map((row, i) => (
-        <View key={i} style={i > 0 && divider}>
-          {row}
-        </View>
-      ))}
+      {rows.map((row, i) => (isValidElement(row) ? cloneElement(row as ReactElement<{ divider?: boolean }>, { divider: i > 0 }) : row))}
       {footer ? <Text style={styles.footer}>{footer}</Text> : null}
     </View>
   );
@@ -104,9 +107,14 @@ type RowProps = {
   /** Red label for sign out / delete. */
   destructive?: boolean;
   accessibilityHint?: string;
+  /** A hairline above the row, starting under the words. Set by `Group`. */
+  divider?: boolean;
 };
 
-export function Row({ icon, label, detail, value, onPress, destructive, accessibilityHint }: RowProps) {
+/** How far past the gutter a row's words start when a glyph leads: where its hairline starts. */
+const GLYPH_INDENT = 22 + 16;
+
+export function Row({ icon, label, detail, value, onPress, destructive, accessibilityHint, divider }: RowProps) {
   const tint = destructive ? colors.error : colors.ink;
   return (
     <ListRow
@@ -115,6 +123,8 @@ export function Row({ icon, label, detail, value, onPress, destructive, accessib
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}
       accessibilityHint={accessibilityHint}
+      divider={divider && 'inset'}
+      dividerIndent={icon ? GLYPH_INDENT : 0}
       style={styles.row}>
       {icon ? <Icon name={icon} size={22} color={destructive ? colors.error : colors.ink} strokeWidth={1.7} /> : null}
       <View style={styles.rowText}>
@@ -131,10 +141,10 @@ export function Row({ icon, label, detail, value, onPress, destructive, accessib
   );
 }
 
-type SwitchRowProps = { icon?: IconName; label: string; detail?: string; value: boolean; onChange: (v: boolean) => void };
+type SwitchRowProps = { icon?: IconName; label: string; detail?: string; value: boolean; onChange: (v: boolean) => void; divider?: boolean };
 
 /** The whole row toggles, not just the switch, so it's an easy target with gloves on. */
-export function SwitchRow({ icon, label, detail, value, onChange }: SwitchRowProps) {
+export function SwitchRow({ icon, label, detail, value, onChange, divider }: SwitchRowProps) {
   return (
     <ListRow
       onPress={() => onChange(!value)}
@@ -142,6 +152,8 @@ export function SwitchRow({ icon, label, detail, value, onChange }: SwitchRowPro
       accessibilityState={{ checked: value }}
       accessibilityLabel={label}
       accessibilityHint={detail}
+      divider={divider && 'inset'}
+      dividerIndent={icon ? GLYPH_INDENT : 0}
       style={styles.row}>
       {icon ? <Icon name={icon} size={22} color={colors.ink} strokeWidth={1.7} /> : null}
       <View style={styles.rowText}>
@@ -170,8 +182,8 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, lineHeight: 21, color: colors.secondary },
 
   photo: { backgroundColor: colors.fill },
-  initials: { backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontWeight: '600', color: colors.white, letterSpacing: 0.5 },
+  initials: { backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontWeight: '600', color: colors.secondary, letterSpacing: 0.5 },
 
   footer: { fontSize: 13, lineHeight: 18, color: colors.tertiary, marginTop: 8 },
 

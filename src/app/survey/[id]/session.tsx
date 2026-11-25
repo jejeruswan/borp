@@ -3,7 +3,8 @@
 // list) and the Drop pin / voice buttons. The sheet collapses to just those buttons (drag or tap the
 // grabber) for when you only want to drop pins. Dropping a pin collapses it first so you watch the pin
 // land on the map, then its steps open inside the sheet (src/components/survey/pin-sheet.tsx) with the
-// pin still in view. Tapping the mic records a quick voice pin to fill in later (tap again to drop it).
+// pin still in view. Tapping the mic records a quick voice pin to fill in later (tap again to drop it);
+// while it records, the mic is a red capsule with a stop square and the note's time, nothing else.
 // What the last survey flagged sits on the map as grey spots (never navy, never your white pins): tap a
 // re-check row or a spot to see where it is, and as you reach one a banner offers to pin it.
 // Leaving keeps everything on the phone (paused); the trail details screen then offers "Resume survey".
@@ -11,6 +12,9 @@
 // sent until Send. Pause is the clock itself (tap again to resume); paused, the capture buttons turn into Resume and Finish, and
 // reaching the end of the trail pauses by itself. Coming back from the wrap-up stays paused (or opens the
 // pin tapped on the wrap-up map).
+// Found out more about the trailhead on the way (a fountain a mile in)? The "At the trailhead" row under the
+// trail name opens the four answers over the map to change, without leaving the survey; the clock keeps
+// whatever state it was in.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, LinearTransition, ZoomIn, useReducedMotion } from 'react-native-reanimated';
@@ -24,19 +28,20 @@ import { Frost, Glass } from '@/components/glass';
 import { RecDot, StopSquare, TapToRecord } from '@/components/survey/media';
 import { surveyStyles } from '@/components/survey/parts';
 import { Checked, EvidenceStep, KindStep, MeasureStep, PinView, useKeyboardHeight } from '@/components/survey/pin-sheet';
-import { type MapPin, SessionMap, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
+import { type MapPin, PinBubble, SessionMap, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
 import { problemSpots } from '@/components/trails/access';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
-import { Button } from '@/components/ui';
-import { PIN_KINDS, type PinKind, pinIcon, pinMark, recheckCoverage, recheckWas } from '@/data/survey';
+import { Button, PillButton } from '@/components/ui';
+import { PIN_KINDS, type PinKind, TRAILHEAD_QUESTIONS, pinIcon, pinMark, recheckCoverage, recheckWas } from '@/data/survey';
 import { type Pin, type VoiceNote, formatElapsed, useElapsed, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
 import { GUTTER, colors, shadow, spring, type } from '@/theme';
 
 type SheetStep = 'kind' | 'measure' | 'evidence' | 'view';
-type Toast = { text: string; icon?: IconName; action?: { label: string; onPress: () => void } };
+// `pin` shows the pin as the list draws it, so the banner points at what just landed on the map
+type Toast = { text: string; pin?: Pin; action?: { label: string; onPress: () => void } };
 
 /** How long the sheet stays collapsed after Drop pin: long enough to watch the pin land and settle. */
 const DROP_MS = 750;
@@ -103,7 +108,7 @@ export default function SessionScreen() {
   const [waved, setWaved] = useState<string[]>([]);
 
   // Coming back via "Resume survey" restarts the clock; coming back from the wrap-up stays paused, with
-  // Resume and Finish right there
+  // Resume and Finish right there, and coming back from the trailhead answers leaves the clock as it was
   const finishing = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -208,7 +213,7 @@ export default function SessionScreen() {
     closeSheet();
     showToast({
       text: `Pin ${draft.n} ${isNew ? 'saved' : 'updated'}`,
-      icon: pinIcon(draft.kind),
+      pin: draft,
       action: { label: 'Undo', onPress: () => (before ? savePin(before) : removePin(draft.id)) },
     });
   }
@@ -225,7 +230,7 @@ export default function SessionScreen() {
     savePin(pin);
     showToast({
       text: `Voice pin ${pin.n} saved`,
-      icon: 'mic',
+      pin,
       action: {
         label: 'Add details',
         onPress: () => {
@@ -277,12 +282,22 @@ export default function SessionScreen() {
   // Reaching a flagged spot while recording: offer to pin it right there
   const nearSpot = running && !step ? openSpots.find(s => Math.abs(walk.progress - s.at) <= NEAR && !waved.includes(s.key)) : undefined;
 
+  const editTrailhead = () => {
+    if (step && step !== 'view') return; // finish the pin you're on first
+    finishing.current = true;
+    closeSheet();
+    router.push({ pathname: '/survey/[id]/trailhead-edit', params: { id } });
+  };
+
   const finish = () => {
     finishing.current = true;
     if (running) pause(); // the wrap-up shows the time so far; Back comes back paused
     closeSheet();
     router.push({ pathname: '/survey/[id]/review', params: { id } });
   };
+
+  // Drop pin gives up room as the mic widens into its recording capsule, and takes it back after
+  const captureLayout = reduceMotion ? undefined : LinearTransition.springify(spring.glide.duration).dampingRatio(spring.glide.dampingRatio);
 
   // Re-check rows tick off once a pin (or a trailhead answer) covers them
   const lastTime = draft?.kind ? recheck.find(r => r.key === PIN_KINDS.find(k => k.key === draft.kind)?.condition)?.was : undefined;
@@ -327,39 +342,44 @@ export default function SessionScreen() {
         </Glass>
       ) : null}
 
+      {/* One banner family under the top bar, one at a time: white frost, a title (and a line under it when
+          needed), at most one pill, and a glyph only when it's the thing on the map the banner is about */}
       {toast ? (
-        // Confirmation: frosted dark, with the pin's glyph so you see what was saved
+        // Confirmation, with the pin as the list draws it so you see what was saved
         <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOutUp.duration(200)} style={[styles.float, { top: insets.top + 60 }]} accessibilityLiveRegion="polite">
-          <Frost tint="dark" style={styles.toast}>
-            {toast.icon ? (
-              <View style={styles.toastGlyph}>
-                <Icon name={toast.icon} size={15} color={colors.navy} strokeWidth={2.2} />
+          <Frost style={styles.banner}>
+            {toast.pin ? (
+              <View style={styles.bannerGlyph}>
+                <PinBubble icon={pinIcon(toast.pin.kind)} hollow={!toast.pin.kind} size={28} />
               </View>
             ) : null}
-            <Text style={styles.toastText}>{toast.text}</Text>
+            <Text style={[styles.flex, styles.bannerTitle]} numberOfLines={1}>
+              {toast.text}
+            </Text>
             {toast.action ? (
-              <Pressable
+              <PillButton
+                compact
+                label={toast.action.label}
                 onPress={() => {
                   setToast(null);
                   toast.action!.onPress();
                 }}
-                hitSlop={12}
-                accessibilityRole="button">
-                <Text style={styles.toastAction}>{toast.action.label}</Text>
-              </Pressable>
+              />
             ) : null}
           </Frost>
         </Animated.View>
       ) : nearSpot ? (
         // At a spot the last survey flagged: one tap pins it with the kind already picked
         <Animated.View key={nearSpot.key} entering={FadeInUp.duration(200)} exiting={FadeOutUp.duration(160)} style={[styles.float, { top: insets.top + 60 }]} accessibilityLiveRegion="polite">
-          <Frost style={styles.coach}>
-            <SpotGlyph icon={nearSpot.kind ? pinIcon(nearSpot.kind) : nearSpot.icon} size={30} />
+          <Frost style={styles.banner}>
+            <View style={styles.bannerGlyph}>
+              <SpotGlyph icon={nearSpot.kind ? pinIcon(nearSpot.kind) : nearSpot.icon} size={30} />
+            </View>
             <View style={styles.flex}>
-              <Text style={styles.coachTitle} numberOfLines={1}>
+              <Text style={styles.bannerTitle} numberOfLines={1}>
                 {nearSpot.title}
               </Text>
-              <Text style={styles.coachText}>Here last survey</Text>
+              <Text style={styles.bannerText}>Here last survey</Text>
             </View>
             {nearSpot.kind ? (
               <Pressable onPress={() => dropPin(nearSpot.kind)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Pin ${nearSpot.title} here`} style={({ pressed }) => [styles.pinIt, pressed && surveyStyles.pressed]}>
@@ -371,13 +391,13 @@ export default function SessionScreen() {
             </Pressable>
           </Frost>
         </Animated.View>
-      ) : coach && !step ? (
+      ) : coach && !step && !voicePin.recording ? (
+        // First-timer's how-to: the words are the tip, so no glyph beside them (gone once you're doing it)
         <Animated.View exiting={FadeOutUp.duration(160)} style={[styles.float, { top: insets.top + 60 }]}>
-          <Frost style={styles.coach}>
-            <Icon name="pin" size={20} color={colors.navy} strokeWidth={1.9} />
+          <Frost style={styles.banner}>
             <View style={styles.flex}>
-              <Text style={styles.coachTitle}>Pin anything that affects access</Text>
-              <Text style={styles.coachText}>Tap the mic to pin by voice</Text>
+              <Text style={styles.bannerTitle}>Pin anything that affects access</Text>
+              <Text style={styles.bannerText}>Tap the mic to pin by voice</Text>
             </View>
             <Pressable onPress={() => setCoach(false)} hitSlop={14} accessibilityRole="button" accessibilityLabel="Dismiss tip">
               <XSmall size={16} color={colors.secondary} />
@@ -387,9 +407,8 @@ export default function SessionScreen() {
       ) : ended && !running && !step ? (
         // Says why it paused; Finish is in the sheet right below
         <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOutUp.duration(160)} style={[styles.float, { top: insets.top + 60 }]} accessibilityLiveRegion="polite">
-          <Frost style={styles.coach}>
-            <Icon name="flag" size={20} color={colors.navy} strokeWidth={1.9} />
-            <Text style={[styles.flex, styles.coachTitle]}>End of the trail</Text>
+          <Frost style={styles.banner}>
+            <Text style={[styles.flex, styles.bannerTitle]}>End of the trail</Text>
           </Frost>
         </Animated.View>
       ) : null}
@@ -447,6 +466,21 @@ export default function SessionScreen() {
                     {miles.toFixed(1)} of {trail.miles} mi
                   </Text>
                 </View>
+                {/* The four answers from the start, there to change if the trail tells you more */}
+                <Pressable
+                  onPress={editTrailhead}
+                  accessibilityRole="button"
+                  accessibilityLabel={`At the trailhead: ${TRAILHEAD_QUESTIONS.map(q => `${q.label} ${session.trailhead[q.key] ?? 'not answered'}`).join(', ')}`}
+                  accessibilityHint="Change an answer"
+                  style={({ pressed }) => [styles.row, styles.thRow, pressed && styles.rowOn]}>
+                  <Text style={styles.rowLabel}>At the trailhead</Text>
+                  <View style={styles.thIcons}>
+                    {TRAILHEAD_QUESTIONS.map(q => (
+                      <Icon key={q.key} name={q.key} size={19} color={colors.secondary} strokeWidth={1.7} />
+                    ))}
+                  </View>
+                  <Icon name="next" size={16} color={colors.quaternary} strokeWidth={2} />
+                </Pressable>
                 {recheck.some(r => !r.done) || pins.length ? (
                   <ScrollView style={[styles.detailsScroll, { maxHeight: Math.max(150, screenH * 0.4) }]} contentContainerStyle={styles.details} showsVerticalScrollIndicator={false}>
                     {/* Gone once everything's re-checked. A covered row's icon turns into the check and it
@@ -514,25 +548,33 @@ export default function SessionScreen() {
               </Animated.View>
             ) : null}
 
-            {voicePin.recording ? (
-              <View style={styles.recording} accessibilityLiveRegion="polite">
-                <RecDot size={10} />
-                <Text style={styles.recordingText}>Recording voice pin · {formatElapsed(voicePin.ms)}</Text>
-              </View>
-            ) : null}
-
             {/* Recording: capture. Paused: carry on or finish, the two things a pause is for */}
             {running ? (
               <Animated.View key="capture" entering={FadeIn.duration(180)} style={styles.actions}>
-                <Button label="Drop pin" onPress={() => dropPin()} style={{ ...styles.flex, ...styles.dropPin }} />
-                {/* Tap to start, tap the stop square to drop the voice pin */}
-                <TapToRecord
-                  label="Record voice pin"
-                  onNote={saveVoicePin}
-                  onStateChange={setVoicePin}
-                  style={({ pressed }) => [styles.mic, voicePin.recording && styles.micRec, pressed && surveyStyles.pressed]}>
-                  {({ recording }) => (recording ? <StopSquare size={18} /> : <Icon name="mic" size={22} color={colors.ink} strokeWidth={1.8} />)}
-                </TapToRecord>
+                <Animated.View layout={captureLayout} style={styles.flex}>
+                  <Button label="Drop pin" onPress={() => dropPin()} style={styles.dropPin} />
+                </Animated.View>
+                {/* Tap to start, tap again to drop the voice pin. Recording, the mic itself says so: it turns
+                    into a red capsule with the stop square and the note's live time, like Voice Memos, so no
+                    second "Recording…" band pushes the sheet (and the map) up */}
+                <Animated.View layout={captureLayout}>
+                  <TapToRecord
+                    label="Record voice pin"
+                    onNote={saveVoicePin}
+                    onStateChange={setVoicePin}
+                    style={({ pressed }) => [styles.mic, voicePin.recording && styles.micRec, pressed && surveyStyles.pressed]}>
+                    {({ recording, ms }) =>
+                      recording ? (
+                        <>
+                          <StopSquare size={16} />
+                          <Text style={styles.micTime}>{formatElapsed(ms)}</Text>
+                        </>
+                      ) : (
+                        <Icon name="mic" size={22} color={colors.ink} strokeWidth={1.8} />
+                      )
+                    }
+                  </TapToRecord>
+                </Animated.View>
               </Animated.View>
             ) : (
               <Animated.View key="paused" entering={FadeIn.duration(180)} style={styles.actions}>
@@ -570,17 +612,14 @@ const styles = StyleSheet.create({
   finishText: { fontSize: 15, fontWeight: '600', color: colors.ink },
 
   float: { position: 'absolute', left: 16, right: 16 },
-  coach: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 },
-  coachTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
-  coachText: { fontSize: 15, color: colors.secondary, marginTop: 1 },
+  // Every banner is the same height with or without a pill, and its text starts after the same glyph slot
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16 },
+  bannerGlyph: { width: 36, alignItems: 'center' },
+  bannerTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  bannerText: { fontSize: 15, color: colors.secondary, marginTop: 1 },
   pinIt: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.ink },
   pinItText: { fontSize: 15, fontWeight: '600', color: colors.white },
   spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lastSurvey },
-
-  toast: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 12, paddingRight: 18, borderRadius: 16 },
-  toastGlyph: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  toastText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.white },
-  toastAction: { fontSize: 15, fontWeight: '600', color: colors.white, textDecorationLine: 'underline' },
 
   sheet: {
     position: 'absolute',
@@ -613,18 +652,21 @@ const styles = StyleSheet.create({
   rowOn: { backgroundColor: colors.fill, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   rowGlyph: { width: 26, alignItems: 'center' },
+  // Hairlines above and below set it apart from the trail name and the lists under it
+  thRow: { marginTop: -12, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline },
+  thIcons: { flexDirection: 'row', gap: 10 },
   rowLabel: { flex: 1, fontSize: 15, color: colors.ink },
   rowDone: { color: colors.secondary },
   rowWas: { fontSize: 15, fontWeight: '400', color: colors.tertiary, fontVariant: ['tabular-nums'] },
   rowFound: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: colors.ink, fontVariant: ['tabular-nums'] },
 
-  recording: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.recordingTint },
-  recordingText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.recording, fontVariant: ['tabular-nums'] },
 
   // Main capture actions: 56pt
   actions: { flexDirection: 'row', gap: 10 },
   dropPin: { height: 56, borderRadius: 28 },
   mic: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
-  micRec: { backgroundColor: colors.recording },
+  // Recording: the circle widens into a red capsule, stop square + live time (min width keeps 0:0x → 1:00 steady)
+  micRec: { width: 'auto', minWidth: 112, flexDirection: 'row', gap: 10, paddingHorizontal: 22, backgroundColor: colors.recording },
+  micTime: { fontSize: 17, fontWeight: '600', color: colors.white, fontVariant: ['tabular-nums'] },
   resume: { backgroundColor: colors.fill },
 });

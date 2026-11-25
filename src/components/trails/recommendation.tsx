@@ -1,12 +1,17 @@
 // The location nudge on the Trails list — not in Figma yet. Until you share a location (or pick a place)
-// the list asks for one, since "nearest" and the distances on every card depend on it.
+// the list offers one, since "nearest" and the distances on every card depend on it.
+// No panel, no title: one grey pill on the page ("Use my location", or "Turn on location" once it's been
+// refused) and a quiet × to put it away. "◎ Berkeley ⌄" right above already says where distances are
+// measured from, so the old "Distances are from Berkeley." line (in a lilac box, with a navy glyph and a navy
+// button) only said it twice. VoiceOver still hears it.
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 
 import { Close } from '@/components/icons';
 import { Icon, LocateOff } from '@/components/trails/icons';
+import { PillButton } from '@/components/ui';
 import { useLocation } from '@/state/location';
 import { colors } from '@/theme';
 
@@ -17,10 +22,12 @@ let reminderDismissed = false;
 
 /** Space the Trails header puts between its blocks; collapsed away with the reminder so nothing jumps. */
 const HEADER_GAP = 16;
+const CLOSE_SIZE = 18;
+const CLOSE_TARGET = 48;
 
 /**
  * Shown until there's a location to measure from. A nudge, not a gate: the list works without it
- * (distances fall back to Berkeley), so it can be dismissed. Picking a place lives in the "Near …" bar above.
+ * (distances fall back to Berkeley), so it can be dismissed. Picking a place lives in the "◎ Berkeley ⌄" pull-down above.
  */
 export function LocationReminder() {
   const { origin, permission, locating, locateMe, openSettings } = useLocation();
@@ -39,6 +46,7 @@ export function LocationReminder() {
 
   const denied = permission === 'denied';
   const turnOn = async () => {
+    if (locating) return;
     if ((await (denied ? openSettings() : locateMe())) === 'unavailable') pickLocation();
   };
   const dismiss = () => {
@@ -47,34 +55,30 @@ export function LocationReminder() {
     shown.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, done => done && runOnJS(setDismissed)(true));
   };
 
+  const label = locating ? 'Finding you…' : denied ? 'Turn on location' : 'Use my location';
+  // The glyph is the pill's: black like every inline action, crossed out while location is off
+  const glyph = locating ? (
+    <ActivityIndicator size="small" color={colors.ink} />
+  ) : denied ? (
+    <LocateOff size={18} color={colors.ink} knockout={colors.fill} />
+  ) : (
+    <Icon name="locate" size={18} color={colors.ink} strokeWidth={1.8} />
+  );
+
   return (
-    <Animated.View
-      onLayout={e => (height.value = e.nativeEvent.layout.height)}
-      accessibilityRole="summary"
-      style={[styles.reminder, collapse]}>
-      <View style={styles.reminderIcon}>
-        {denied ? <LocateOff size={20} color={colors.navy} knockout={colors.tint} /> : <Icon name="locate" size={20} color={colors.navy} strokeWidth={1.8} />}
-      </View>
-      <View style={styles.reminderText}>
-        <Text style={styles.reminderTitle}>{denied ? 'Location is off' : 'See trails near you'}</Text>
-        <Text style={styles.reminderBody}>Distances are from {origin.label}.</Text>
-        <Pressable
-          onPress={turnOn}
-          disabled={locating}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityState={{ busy: locating }}
-          style={({ pressed }) => [styles.reminderButton, pressed && styles.reminderButtonPressed]}>
-          {locating ? <ActivityIndicator size="small" color={colors.white} /> : null}
-          <Text style={styles.reminderButtonText}>{locating ? 'Finding you…' : denied ? 'Turn on location' : 'Use my location'}</Text>
-        </Pressable>
-      </View>
+    <Animated.View onLayout={e => (height.value = e.nativeEvent.layout.height)} style={[styles.reminder, collapse]}>
+      <PillButton
+        label={label}
+        icon={glyph}
+        onPress={turnOn}
+        accessibilityLabel={`${label}. ${denied ? 'Location is off' : 'See trails near you'}: distances are from ${origin.label}`}
+      />
       <Pressable
         onPress={dismiss}
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
-        style={({ pressed }) => [styles.reminderClose, pressed && styles.pressed]}>
-        <Close size={18} color={colors.secondary} />
+        style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+        <Close size={CLOSE_SIZE} color={colors.tertiary} />
       </Pressable>
     </Animated.View>
   );
@@ -82,26 +86,7 @@ export function LocationReminder() {
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
-
-  // Same corner radius as the search and location bars it sits under
-  reminder: { flexDirection: 'row', gap: 12, paddingTop: 16, paddingBottom: 16, paddingLeft: 16, paddingRight: 48, borderRadius: 14, backgroundColor: colors.tint },
-  reminderIcon: { paddingTop: 1 }, // optically centres the arrow on the title's cap height
-  reminderText: { flex: 1, alignItems: 'flex-start' },
-  reminderTitle: { fontSize: 16, fontWeight: '600', color: colors.ink },
-  reminderBody: { fontSize: 14, lineHeight: 20, color: colors.secondary, marginTop: 2 },
-  reminderButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-    marginTop: 12,
-    paddingHorizontal: 20,
-    borderRadius: 22,
-    backgroundColor: colors.navy,
-  },
-  // A darker fill rather than fading, so the label keeps its contrast while pressed
-  reminderButtonPressed: { backgroundColor: colors.navyPressed },
-  reminderButtonText: { fontSize: 15, fontWeight: '600', color: colors.white },
-  // 48pt square in the corner; the × itself lines up with the title
-  reminderClose: { position: 'absolute', top: 4, right: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  // On the page like the pull-down words above it: the pill lines up with the cards' left edge, the × with their right
+  reminder: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  close: { width: CLOSE_TARGET, height: CLOSE_TARGET, marginRight: -(CLOSE_TARGET - CLOSE_SIZE) / 2, alignItems: 'center', justifyContent: 'center' },
 });

@@ -2,7 +2,9 @@
 // chair for longer trails, a walker…) and which one they're using today, like picking a Wi-Fi network:
 // tap a row to use it (navy check), the pencil to change or remove it. Each row leads with its kind's icon,
 // since a name of their own ("Trail chair", "Old faithful") may not say what it is. Trail pages compare with the one in
-// use. Picking applies at once, so there's no Save.
+// use. Picking applies at once, so there's no Save. The navy check is the list's one accent: the pencil and
+// the Add row are black (DESIGN.md: inline actions are black), and Add reads like the profile's "Add yours".
+// Hairlines between rows start under the names, past the check and the icon, like the profile's lists.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -28,12 +30,13 @@ export default function HowYouGoScreen() {
         {aids.map((a, i) => (
           <AidRow key={a.id} aid={a} on={a.id === mobility?.id} divider={i > 0} onPress={() => pick(a)} />
         ))}
-        <ListRow onPress={() => edit('new')} accessibilityRole="button" divider={aids.length > 0 && 'full'} style={styles.row}>
-          <View style={styles.mark} />
+        <ListRow onPress={() => edit('new')} accessibilityRole="button" divider={aids.length > 0 && 'inset'} dividerIndent={TEXT_INDENT} style={styles.row}>
+          {/* The check column only when there are rows to line up with */}
+          {aids.length ? <View style={styles.mark} /> : null}
           <View style={styles.kind}>
-            <Icon name="plus" size={22} color={colors.navy} strokeWidth={2} />
+            <Icon name="plus" size={24} color={colors.ink} strokeWidth={1.8} />
           </View>
-          <Text style={styles.add}>{aids.length ? 'Add another' : 'Add how you go'}</Text>
+          <Text style={[type.rowTitle, styles.text]}>{aids.length ? 'Add another' : 'Add how you go'}</Text>
         </ListRow>
       </View>
     </SubScreen>
@@ -50,7 +53,8 @@ function AidRow({ aid, on, divider, onPress }: { aid: MyAid; on: boolean; divide
       accessibilityLabel={`${name}, ${limitsLine(aid)}`}
       accessibilityActions={[{ name: 'edit', label: 'Edit' }]}
       onAccessibilityAction={() => edit(aid.id)}
-      divider={divider && 'full'}
+      divider={divider && 'inset'}
+      dividerIndent={TEXT_INDENT}
       style={styles.row}>
       <View style={styles.mark}>{on ? <Icon name="check" size={20} color={colors.navy} strokeWidth={2.4} /> : null}</View>
       <View style={styles.kind}>
@@ -70,11 +74,14 @@ function AidRow({ aid, on, divider, onPress }: { aid: MyAid; on: boolean; divide
         importantForAccessibility="no"
         accessibilityElementsHidden
         style={({ pressed }) => [styles.edit, pressed && styles.editPressed]}>
-        <Icon name="edit" size={20} color={colors.navy} strokeWidth={1.8} />
+        <Icon name="edit" size={20} color={colors.ink} strokeWidth={1.8} />
       </Pressable>
     </ListRow>
   );
 }
+
+// Where the names start past the gutter: the check column, the icon column and the gaps after each
+const TEXT_INDENT = 20 + 12 + 28 + 12;
 
 const styles = StyleSheet.create({
   // Taller than a settings row: an icon and two lines
@@ -83,7 +90,6 @@ const styles = StyleSheet.create({
   kind: { width: 28, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
   detail: { fontVariant: ['tabular-nums'] },
-  add: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.navy },
   edit: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   editPressed: { backgroundColor: colors.pressed },
 });

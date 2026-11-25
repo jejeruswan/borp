@@ -132,15 +132,30 @@ function ProgressFill({ progress }: { progress: number }) {
   return <Animated.View style={[styles.progressFill, fill]} />;
 }
 
-/** Secondary action beside content (Download, Resume): grey fill and a black label, like the chips. */
-export function PillButton({ label, icon, onPress, accessibilityLabel, style }: { label: string; icon?: ReactNode; onPress: () => void; accessibilityLabel?: string; style?: ViewStyle }) {
+/** Secondary action beside content (Download, Resume): grey fill and a black label, like the chips.
+ *  `compact` is the 36pt pill inside a banner (Undo, Add details), with hit slop so it still takes a thumb. */
+export function PillButton({
+  label,
+  icon,
+  onPress,
+  accessibilityLabel,
+  compact,
+  style,
+}: {
+  label: string;
+  icon?: ReactNode;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  compact?: boolean;
+  style?: ViewStyle;
+}) {
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={compact ? 10 : 4}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.pill, pressed && styles.pillPressed, style]}>
+      style={({ pressed }) => [styles.pill, compact && styles.pillCompact, pressed && styles.pillPressed, style]}>
       {icon}
       <Text style={styles.pillText}>{label}</Text>
     </Pressable>
@@ -169,16 +184,19 @@ type FieldProps = TextInputProps & {
   labelGap?: number;
   /** Shows a red border and this message under the field. */
   error?: string;
+  /** outline: the auth screens' field, from Figma. filled: grey, no outline, like the chips, stepper and note
+   *  fields it sits among (How you go, Personal info), with its label as a grey 15 line. */
+  variant?: 'outline' | 'filled';
   ref?: Ref<TextInputRef>;
 };
 
 export type TextInputRef = ComponentRef<typeof TextInput>;
 
-export function Field({ label, readOnly, right, containerStyle, labelGap = 6, error, style, ref, ...input }: FieldProps) {
+export function Field({ label, readOnly, right, containerStyle, labelGap = 6, error, variant = 'outline', style, ref, ...input }: FieldProps) {
   return (
     <View style={[{ gap: labelGap }, containerStyle]}>
-      {label ? <Text style={[type.label, styles.ink]}>{label}</Text> : null}
-      <View style={[styles.input, readOnly && styles.inputReadonly, !!error && styles.inputError]}>
+      {label ? <Text style={variant === 'filled' ? styles.labelQuiet : [type.label, styles.ink]}>{label}</Text> : null}
+      <View style={[styles.input, variant === 'filled' && styles.inputFilled, readOnly && styles.inputReadonly, !!error && styles.inputError]}>
         <TextInput
           ref={ref}
           editable={!readOnly}
@@ -301,6 +319,7 @@ const styles = StyleSheet.create({
   buttonFilling: { backgroundColor: colors.fill, overflow: 'hidden' },
   progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.disabled },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.fill },
+  pillCompact: { height: 36, paddingHorizontal: 14, borderRadius: 18 },
   pillPressed: { backgroundColor: colors.pressed },
   pillText: { fontSize: 15, fontWeight: '600', color: colors.ink },
   buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.9 },
@@ -312,6 +331,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     justifyContent: 'center',
   },
+  inputFilled: { borderWidth: 0, backgroundColor: colors.fill },
+  labelQuiet: { fontSize: 15, color: colors.secondary },
   inputReadonly: { backgroundColor: colors.fieldReadonly, borderWidth: 0.3 },
   inputError: { borderColor: colors.error, borderWidth: 1 },
   errorText: { color: colors.error },
