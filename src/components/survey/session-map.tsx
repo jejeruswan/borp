@@ -1,11 +1,14 @@
 // The survey session map: an Apple Maps snapshot of this trail with the route drawn faintly. While
 // recording, "you" walk the real route from the trailhead at a fake, demo-friendly pace, tracing the
 // walked part in solid black. Pins sit where they were dropped. The map pans to keep you (or the pin being
-// edited) just above the sheet. Trails without a snapshot fall back to the placeholder topo image.
-import { useEffect, useMemo } from 'react';
+// edited) just above the sheet; `overview` zooms out to the whole trail and every pin instead (pins keep their
+// size, like Apple Maps' markers). Trails without a snapshot fall back to the placeholder topo image.
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
+  type SharedValue,
+  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -15,9 +18,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/trails/icons';
+import { PIN_KINDS, pinIcon } from '@/data/survey';
 import { SESSION_SIZE, TRAIL_SESSION_MAPS } from '@/data/trail-session-maps';
 import type { Mark } from '@/data/trails';
 import { colors, shadow, spring } from '@/theme';
@@ -90,48 +95,100 @@ type Props = {
   pins: MapPin[];
   /** The pin open in the sheet; it's drawn selected and the map centres on it instead of you. */
   activeId?: string;
+  /** Zoomed out to the whole trail, you and every pin, above the sheet; the selected pin stays lifted. */
+  overview?: boolean;
   onPinPress: (id: string) => void;
 };
 
-export function SessionMap({ trailId, bottom, you, trace, pins, activeId, onPinPress }: Props) {
+const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
+// Room kept around the route and pins when zoomed out, for the pin heads and their shadows
+const EDGE = 32;
+
+export function SessionMap({ trailId, bottom, you, trace, pins, activeId, overview, onPinPress }: Props) {
   const { width: W, height: H } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const map = sessionMap(trailId);
+  // The map image is laid out once at the following zoom; zooming out scales it (and moves the pins to match)
   const w = Math.max(W * 1.6, SESSION_SIZE.width);
   const h = w * map.aspect;
+  const floor = H - bottom + 24 - h; // never show past the map's bottom edge, under the sheet's top
 
-  const focus = pins.find(p => p.id === activeId) ?? you;
-  const fx = focus.x * w;
-  const fy = focus.y * h;
-  // Focus point a little left of centre and just above the sheet, never showing past the map's edges
-  const left = clamp(W * 0.45 - fx, W - w, 0);
-  const top = clamp(H - bottom - 64 - fy, H - bottom + 24 - h, 0);
+  let s = 1;
+  let left: number;
+  let top: number;
+  if (overview) {
+    // Frame the route, every pin and you between the top bar and the sheet
+    const xs = [...map.route.map(p => p[0]), ...pins.map(p => p.x), you.x].map(x => x * w);
+    const ys = [...map.route.map(p => p[1]), ...pins.map(p => p.y), you.y].map(y => y * h);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const areaTop = insets.top + 56 + EDGE;
+    const areaBottom = H - bottom - EDGE;
+    const fit = Math.min((W - 2 * EDGE) / Math.max(1, x1 - x0), (areaBottom - areaTop) / Math.max(1, y1 - y0));
+    // Never closer than following, never so far out that the map's edges show
+    s = Math.min(1, Math.max(fit, W / w, (H - bottom + 24) / h));
+    left = clamp(W / 2 - (s * (x0 + x1)) / 2, W - s * w, 0);
+    top = clamp((areaTop + areaBottom) / 2 - (s * (y0 + y1)) / 2, H - bottom + 24 - s * h, 0);
+  } else {
+    const focus = pins.find(p => p.id === activeId) ?? you;
+    // Focus point a little left of centre and just above the sheet, never showing past the map's edges
+    left = clamp(W * 0.45 - focus.x * w, W - w, 0);
+    top = clamp(H - bottom - 64 - focus.y * h, floor, 0);
+  }
 
   const tx = useSharedValue(left);
   const ty = useSharedValue(top);
+  const sc = useSharedValue(s);
+  // Zooming in or out is quicker than the slow pan that follows you along
+  const wasOverview = useRef(overview);
   useEffect(() => {
-    const ease = { duration: 900, easing: Easing.out(Easing.cubic) };
+    const ease = { duration: wasOverview.current !== overview ? 600 : 900, easing: Easing.out(Easing.cubic) };
+    wasOverview.current = overview;
     tx.set(withTiming(left, ease));
     ty.set(withTiming(top, ease));
-  }, [left, top, tx, ty]);
-  const pan = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() }, { translateY: ty.get() }] }));
+    sc.set(withTiming(s, ease));
+  }, [left, top, s, overview, tx, ty, sc]);
+  // Scaled from the image's top-left corner: a point p lands at p × scale + translation
+  const pan = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() }, { translateY: ty.get() }, { scale: sc.get() }] }));
+  // The walked line keeps its weight at any zoom
+  const casing = useAnimatedProps(() => ({ strokeWidth: 9 / sc.get() }));
+  const line = useAnimatedProps(() => ({ strokeWidth: 5 / sc.get() }));
 
   const points = useMemo(() => trace.map(([x, y]) => `${x * w},${y * h}`).join(' '), [trace, w, h]);
+  const view = { tx, ty, sc };
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, pan]}>
+      <Animated.View style={[styles.mapLayer, { width: w, height: h }, pan]}>
         <Image source={map.image} style={{ width: w, height: h }} accessibilityIgnoresInvertColors />
         {/* The walked part, solid over the faint route */}
         <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Polyline points={points} stroke={colors.white} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Polyline points={points} stroke={colors.ink} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <AnimatedPolyline points={points} animatedProps={casing} stroke={colors.white} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <AnimatedPolyline points={points} animatedProps={line} stroke={colors.ink} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
-        <YouAreHere x={you.x * w} y={you.y * h} />
-        {pins.map(p => (
-          <PinMarker key={p.id} pin={p} x={p.x * w} y={p.y * h} active={p.id === activeId} onPress={() => onPinPress(p.id)} />
-        ))}
       </Animated.View>
+      {/* You and the pins ride on top at their own size, placed where the scaled map puts their spot */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <YouAreHere x={you.x * w} y={you.y * h} view={view} />
+        {pins.map(p => (
+          <Placed key={p.id} x={p.x * w} y={p.y * h} view={view} raised={p.id === activeId}>
+            <PinMarker pin={p} x={DOT_X} y={DOT_Y} active={p.id === activeId} onPress={() => onPinPress(p.id)} />
+          </Placed>
+        ))}
+      </View>
     </View>
+  );
+}
+
+type MapView = { tx: SharedValue<number>; ty: SharedValue<number>; sc: SharedValue<number> };
+
+/** A pin's box, moved so its spot sits where the (panned, scaled) map draws that spot. */
+function Placed({ x, y, view, raised, children }: { x: number; y: number; view: MapView; raised: boolean; children: ReactNode }) {
+  const { tx, ty, sc } = view;
+  const at = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() + x * sc.get() - DOT_X }, { translateY: ty.get() + y * sc.get() - DOT_Y }] }));
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.placed, { zIndex: raised ? 2 : 1 }, at]}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -139,18 +196,26 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 /* ---------- Overview ---------- */
 
+// Frame height / width when it follows the route: the trail page's lower bound, and the old fixed 1.1 at most
+const OVERVIEW_ASPECT = { min: 0.72, max: 1.1 };
+
 /**
  * The whole survey at a glance, for the wrap-up: the map framed on the route and the pins, the walked
  * part in black. Still (no "you are here"); pins drop in as it appears and open on tap.
  */
-/** Without `onPinPress` it's a picture: pins aren't buttons, and VoiceOver reads the list beside it instead. */
-export function RouteOverview({ trailId, trace, pins, width, height, onPinPress }: { trailId: string; trace: [number, number][]; pins: MapPin[]; width: number; height: number; onPinPress?: (id: string) => void }) {
+/** Without `onPinPress` it's a picture: pins aren't buttons, and VoiceOver reads the list beside it instead.
+ *  `spots`: the last survey's spots nobody re-checked (grey, under your pins, never tappable: the rows under
+ *  the map carry them for VoiceOver). */
+/** `height` left out: the frame takes the route's own shape (wide for an east–west route, up to 1.1× the width
+ *  for one that runs north–south), like the trail page's map, so a wide route isn't floating in a tall box. */
+export function RouteOverview({ trailId, trace, pins, spots = [], width, height: fixedHeight, onPinPress }: { trailId: string; trace: [number, number][]; pins: MapPin[]; spots?: MapPin[]; width: number; height?: number; onPinPress?: (id: string) => void }) {
   const map = sessionMap(trailId);
   // Frame the route and every pin, in units of the image's width, with room for the pin heads
   const xs = [...map.route.map(p => p[0]), ...pins.map(p => p.x)];
   const ys = [...map.route.map(p => p[1]), ...pins.map(p => p.y)].map(y => y * map.aspect);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const pad = 0.06;
+  const height = fixedHeight ?? Math.round(width * clamp((y1 - y0 + 3 * pad) / (x1 - x0 + 2 * pad), OVERVIEW_ASPECT.min, OVERVIEW_ASPECT.max));
   // Image width in points: fit the frame, but never smaller than the box (no edges showing)
   const w = Math.max(Math.min(width / (x1 - x0 + 2 * pad), height / (y1 - y0 + 3 * pad)), width, height / map.aspect);
   const h = w * map.aspect;
@@ -171,6 +236,13 @@ export function RouteOverview({ trailId, trace, pins, width, height, onPinPress 
           <Polyline points={points} stroke={colors.white} strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Polyline points={points} stroke={colors.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
+        {spots.length ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            {spots.map(p => (
+              <PinMarker key={p.id} pin={{ ...p, last: true }} x={p.x * w} y={p.y * h} active={false} onPress={() => {}} />
+            ))}
+          </View>
+        ) : null}
         {pins.map(p => (
           <PinMarker key={p.id} pin={p} x={p.x * w} y={p.y * h} active={false} onPress={() => onPinPress?.(p.id)} />
         ))}
@@ -181,7 +253,8 @@ export function RouteOverview({ trailId, trace, pins, width, height, onPinPress 
 
 /* ---------- You are here ---------- */
 
-function YouAreHere({ x, y }: { x: number; y: number }) {
+function YouAreHere({ x, y, view }: { x: number; y: number; view: MapView }) {
+  const { tx, ty, sc } = view;
   const reduceMotion = useReducedMotion();
   const t = useSharedValue(0);
   const px = useSharedValue(x);
@@ -194,7 +267,7 @@ function YouAreHere({ x, y }: { x: number; y: number }) {
     px.set(withTiming(x, { duration: 1000, easing: Easing.linear }));
     py.set(withTiming(y, { duration: 1000, easing: Easing.linear }));
   }, [x, y, px, py]);
-  const move = useAnimatedStyle(() => ({ transform: [{ translateX: px.get() - 22 }, { translateY: py.get() - 22 }] }));
+  const move = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() + px.get() * sc.get() - 22 }, { translateY: ty.get() + py.get() * sc.get() - 22 }] }));
   const ring = useAnimatedStyle(() => ({ opacity: 0.3 * (1 - t.get()), transform: [{ scale: 1 + t.get() * 2.2 }] }));
   return (
     <Animated.View pointerEvents="none" style={[styles.here, move]} accessible accessibilityLabel="You are here">
@@ -334,7 +407,27 @@ export function PinBubble({ icon, hollow, size = 32 }: { icon: IconName; hollow?
   );
 }
 
+/** The last survey's spot as the map draws it, small: a grey disc with a white glyph. Leads its re-check row
+ *  on Get ready, in the session's sheet and on the wrap-up, so the mark is learnt before the walk and
+ *  recalled after it. */
+export function SpotGlyph({ icon, size = 26 }: { icon: IconName; size?: number }) {
+  return (
+    <View style={[styles.spotGlyph, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Icon name={icon} size={Math.round(size * 0.58)} color={colors.white} strokeWidth={2.2} optical />
+    </View>
+  );
+}
+
+/** A spot's glyph: the pin kind that re-checks it (what your pin there would wear), else the condition's. */
+export function spotIcon(key: string, fallback: IconName): IconName {
+  const kind = PIN_KINDS.find(k => k.condition === key)?.key;
+  return kind ? pinIcon(kind) : fallback;
+}
+
 const styles = StyleSheet.create({
+  mapLayer: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
+  placed: { position: 'absolute', left: 0, top: 0, width: BOX_W, height: BOX_H },
+  spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lastSurvey },
   overview: { overflow: 'hidden', borderRadius: 16, backgroundColor: colors.pressed },
   here: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   hereRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.navy },

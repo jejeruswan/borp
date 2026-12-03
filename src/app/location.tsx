@@ -1,6 +1,7 @@
 // Location picker — not in Figma yet; styled to match the Trails list. Opens as a sheet from the
 // "Near …" control under the trail search. Distances and "Nearest" sorting are measured from what you pick.
-// Icons only mark actions (use my location, look up an address); places are plain text rows.
+// Icons only mark actions (use my location, look up an address); places are plain text rows. Actions are black
+// like every inline action (DESIGN §3); navy is kept for the check on the place in use and Cancel.
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -12,7 +13,7 @@ import { SearchBar } from '@/components/ui';
 import { type Coords, PLACES, type Place, SUGGESTED_PLACE_IDS, milesBetween, searchPlaces } from '@/data/places';
 import { FAKE_LOCATION, useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
-import { GUTTER, colors } from '@/theme';
+import { GUTTER, colors, type } from '@/theme';
 
 // Address lookup uses the phone's geocoder, which web doesn't have; web can still pick a bundled place
 const CAN_SEARCH_ADDRESSES = Platform.OS !== 'web';
@@ -149,7 +150,7 @@ export default function LocationScreen() {
           <>
             {denied ? (
               <Row
-                icon={<LocateOff size={20} color={colors.navy} />}
+                icon={<LocateOff size={20} color={colors.ink} />}
                 title="Location is off"
                 onPress={turnOn}
                 trailing={
@@ -160,9 +161,8 @@ export default function LocationScreen() {
               />
             ) : (
               <Row
-                icon={<Icon name="locate" size={20} color={colors.navy} strokeWidth={1.8} />}
+                icon={<Icon name="locate" size={20} color={colors.ink} strokeWidth={1.8} />}
                 title="Use my location"
-                titleColor={colors.navy}
                 detail={deviceDetail}
                 selected={usingDevice && !locating && !note}
                 busy={locating}
@@ -195,9 +195,8 @@ export default function LocationScreen() {
             ))}
             {CAN_SEARCH_ADDRESSES ? (
               <Row
-                icon={<Icon name="search" size={20} color={colors.navy} strokeWidth={1.8} />}
+                icon={<Icon name="search" size={20} color={colors.ink} strokeWidth={1.8} />}
                 title={`Search for “${q}”`}
-                titleColor={colors.navy}
                 detail={
                   search === 'searching'
                     ? 'Searching…'
@@ -257,7 +256,7 @@ function Row({ icon, title, label, titleColor = colors.ink, detail, selected, bu
       accessibilityLabel={detail ? `${spoken}. ${detail}` : spoken}
       accessibilityState={{ selected: !!selected, busy: !!busy }}
       style={styles.row}>
-      {icon ? <View style={styles.rowIcon}>{busy ? <ActivityIndicator size="small" color={colors.navy} /> : icon}</View> : null}
+      {icon ? <View style={styles.rowIcon}>{busy ? <ActivityIndicator size="small" color={colors.secondary} /> : icon}</View> : null}
       <View style={styles.rowText}>
         <Text style={[styles.rowTitle, { color: titleColor }]} numberOfLines={1}>
           {title}
@@ -275,7 +274,7 @@ const styles = StyleSheet.create({
   // Sheet: the grabber sits above, so the title starts close to the top
   top: { paddingTop: 20, paddingHorizontal: GUTTER, gap: 12, paddingBottom: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 24, fontWeight: '600', letterSpacing: -0.2, color: colors.ink },
+  title: type.title,
   cancel: { height: 48, justifyContent: 'center', paddingLeft: 16 },
   cancelText: { fontSize: 17, color: colors.navy },
 
@@ -287,9 +286,10 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 10 },
   rowIcon: { width: 24, alignItems: 'center' },
   rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 17, color: colors.ink },
+  // Regular, not the rows' semibold: the part you typed is the bold, like Maps search results
+  rowTitle: { fontSize: 17, lineHeight: 22, color: colors.ink },
   match: { fontWeight: '600' },
-  rowDetail: { fontSize: 14, color: colors.secondary },
+  rowDetail: type.rowDetail,
 
   // Looks like a button, but the whole row is the tap target
   // Same grey fill and black label as the other secondary buttons

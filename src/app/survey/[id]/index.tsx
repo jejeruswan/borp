@@ -3,8 +3,9 @@
 // The offline map is a real map preview under a white veil; downloading pulls the veil back left to
 // right, so the map fills in as it saves. Every mark here is black (ring, done disc, ticks): nothing on
 // this page needs you more than the next, so no navy. Bring is a checklist like Reminders: the circle
-// leads, no glyph (the words say it). The measure and re-check rows keep their glyphs: they're the
-// marks the person will see on the map.
+// leads, no glyph (the words say it). The measure rows keep their glyphs; a re-check spot on the trail
+// leads with the grey disc it wears on the session's map (the same mark leads its row there and on the
+// wrap-up), so it's learnt here before the walk. Trailhead re-checks keep their line glyph.
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -13,6 +14,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { ListRow, Section, divider } from '@/components/list';
 import { SurveyScreen } from '@/components/survey/parts';
+import { SpotGlyph, spotIcon } from '@/components/survey/session-map';
+import { problemSpots } from '@/components/trails/access';
 import { Icon, type IconName } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
 import { TrailSnapshot } from '@/components/trails/trail-image';
@@ -153,13 +156,17 @@ function WhatToCheck({ trail }: { trail: Trail }) {
     );
   }
 
-  // Resurvey: the section title already says these were flagged, so no marks or explainer
+  // Resurvey: the section title already says these were flagged, so no explainer. A spot on the trail
+  // leads with the grey disc it wears on the session's map; a trailhead item keeps its line glyph
   const items = recheckItems(trail);
+  const spots = new Set(problemSpots(trail).map(s => s.key));
   return (
     <Section title="Re-check first" aside={`${trail.last} survey`}>
       <View>
         {items.length ? (
-          items.map((r, i) => <Row key={r.key} icon={r.icon} title={r.label} detail={r.was} divider={i > 0} />)
+          items.map((r, i) => (
+            <Row key={r.key} icon={spots.has(r.key) ? spotIcon(r.key, r.icon) : r.icon} spot={spots.has(r.key)} title={r.label} detail={r.was} divider={i > 0} />
+          ))
         ) : (
           <Row icon="check" title="Nothing flagged last time" detail="Pin anything that’s changed" divider={false} />
         )}
@@ -168,11 +175,11 @@ function WhatToCheck({ trail }: { trail: Trail }) {
   );
 }
 
-function Row({ icon, title, detail, divider: line }: { icon: IconName; title: string; detail?: string; divider: boolean }) {
+function Row({ icon, spot, title, detail, divider: line }: { icon: IconName; spot?: boolean; title: string; detail?: string; divider: boolean }) {
   return (
-    <View style={[styles.row, line && divider]} accessible accessibilityLabel={detail ? `${title}, ${detail}` : title}>
+    <View style={[styles.row, line && divider]} accessible accessibilityLabel={`${title}${spot ? ', a spot on the map' : ''}${detail ? `, ${detail}` : ''}`}>
       <View style={styles.glyph}>
-        <Icon name={icon} size={24} color={colors.ink} strokeWidth={1.5} />
+        {spot ? <SpotGlyph icon={icon} size={24} /> : <Icon name={icon} size={24} color={colors.ink} strokeWidth={1.5} />}
       </View>
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>

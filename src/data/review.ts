@@ -46,7 +46,7 @@ export function publishedTrail(trail: Trail, fix: Fix, recheck: Record<string, s
     grades.length ? grade(Math.max(...grades.map(p => p.value))) : keep('slope'),
     tilts.length ? cross(Math.max(...tilts.map(p => p.value))) : keep('cross'),
     surfaces.length ? surface(sentence(surfaces), loose ? 'Loose in places' : 'Firm and stable', loose ? 'warn' : 'ok') : keep('surface'),
-    highest && highest.value >= 2
+    highest && highest.value > 2
       ? obstacles(`${highest.choice ?? 'Obstacle'} at mile ${highest.mi.toFixed(1)}`, `${highest.value} in high`, 'warn')
       : recheck.Obstacles === 'Gone' || bumps.length
         ? obstacles()

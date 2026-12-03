@@ -33,6 +33,9 @@ export default function RootLayout() {
                     name="location-access"
                     options={{ presentation: 'transparentModal', animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
                   />
+                  {/* Get ready → At the trailhead: the page fades in and only the step bar moves (its second bar fills);
+                      the two pages share a frame, so sliding the whole screen across read as abrupt */}
+                  <Stack.Screen name="survey/[id]/trailhead" options={{ animation: 'fade', animationDuration: 250 }} />
                   {/* No swipe-back mid-survey: the × pauses and returns to the trail instead */}
                   <Stack.Screen name="survey/[id]/session" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
                   {/* Sent replaces Review; there's no going back into a finished survey */}

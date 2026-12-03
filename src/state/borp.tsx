@@ -1,6 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-import { ADMINS, type Admin, type Affiliation, PEOPLE, type Person } from '@/data/people';
+import { ADMINS, type Admin, type Affiliation, type Contact, PEOPLE, type Person } from '@/data/people';
 import { useAccount } from '@/state/account';
 
 // Prototype-only: who's who on BORP's side, kept in memory (lost on reload). In the real app this is the
@@ -20,8 +20,8 @@ type BorpState = {
   isOwner: boolean;
   addAdmin: (email: string) => void;
   removeAdmin: (email: string) => void;
-  /** Asks to volunteer with BORP; BORP sees it on their side. */
-  requestToJoin: (note?: string) => void;
+  /** Asks to volunteer with BORP, with how to reach them; BORP sees it on their side. */
+  requestToJoin: (contact: Contact, note?: string) => void;
   cancelRequest: () => void;
   /** BORP's answer to a request, or a change later on (the switch on a volunteer's page). */
   setAffiliation: (email: string, affiliation: Affiliation) => void;
@@ -58,9 +58,9 @@ export function BorpProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requestToJoin = useCallback(
-    (note?: string) => {
+    (contact: Contact, note?: string) => {
       const at = Date.now();
-      upsert(me.email, p => ({ ...p, activeAt: at, request: { at, note: note?.trim() || undefined } }), me);
+      upsert(me.email, p => ({ ...p, activeAt: at, contact: { ...contact, value: contact.value.trim() }, request: { at, note: note?.trim() || undefined } }), me);
     },
     [me, upsert],
   );

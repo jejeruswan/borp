@@ -31,8 +31,7 @@ export const colors = {
   fieldReadonly: '#f6f6f6',
   ok: '#018530', // password rule met
   error: '#c4320a', // not in Figma yet: wrong-password state
-  recording: '#d92d20', // live recording only: the mic, the dot, the timer
-  recordingTint: '#fdecea', // behind a control while it records
+  recording: '#d92d20', // live recording only: the mic and the timer
   lastSurvey: '#707070', // the last survey's spots on the session map: the grey inverse of your pins
   soft: '#f9f9f9', // secondary button
   legal: '#c6c6c6', // welcome legal text
@@ -44,6 +43,7 @@ export const colors = {
 
 /** See-through layers over photos, maps and the dark photo viewer. */
 export const overlay = {
+  pressed: 'rgba(0,0,0,0.2)', // over a card's photo while the card is held: the photo's version of a pressed row's fill
   scrim: 'rgba(0,0,0,0.35)', // the dark fill behind a white glyph on a photo: the card heart, the photo arrows
   glyphShadow: 'rgba(0,0,0,0.45)', // the drop shadow that keeps a bare white glyph readable on a photo
   backdrop: 'rgba(0,0,0,0.28)', // behind an alert

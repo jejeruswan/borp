@@ -31,7 +31,7 @@ export default function AssignTrailScreen() {
   };
   // BORP's admins review; they don't survey
   const surveyors = people.filter(p => !admins.some(a => a.email === p.email));
-  const byActivity = (a: Person, b: Person) => activity(b).recent - activity(a).recent || b.activeAt - a.activeAt;
+  const byActivity = (a: Person, b: Person) => activity(b).lastSent - activity(a).lastSent || b.activeAt - a.activeAt;
   const groups = [
     { title: 'BORP volunteers', list: surveyors.filter(p => p.affiliation === 'borp').sort(byActivity) },
     { title: 'Everyone else', list: surveyors.filter(p => p.affiliation === 'public').sort(byActivity) },

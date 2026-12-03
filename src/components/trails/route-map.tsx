@@ -1,7 +1,9 @@
 // The trail page's map section: the real Apple Maps snapshot framed on the route, the route in black from
 // the trailhead (white dot), and a pin wherever the last survey flagged something. The list under it
-// mirrors the pins (DESIGN: lists mirror the map): tap either one and both light up. Directions sit right
-// under it, so "where is it" and "how do I get there" are one place.
+// mirrors the pins (DESIGN: lists mirror the map): tap either one and the pin lifts. The row itself doesn't
+// stay filled: a grey row at rest reads as pressed, and the lifted pin right above already says which one.
+// Rows are the trail page's: 17 semibold name, 15 details. Directions sit right under it, so "where is it"
+// and "how do I get there" are one place.
 import { useMemo, useState } from 'react';
 import { Image, type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
@@ -9,7 +11,7 @@ import * as Haptics from 'expo-haptics';
 
 import { PinBubble, PinMarker, routePoint, sessionMap } from '@/components/survey/session-map';
 import type { Trail } from '@/data/trails';
-import { colors, trailColors } from '@/theme';
+import { colors, trailColors, type } from '@/theme';
 import type { ProblemSpot } from './access';
 
 // Frame height / width: wide by default, taller for routes that run north–south so they still fit
@@ -90,7 +92,7 @@ export function RouteMap({ trail, spots }: { trail: Trail; spots: ProblemSpot[] 
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${s.title}, ${s.detail}, at mile ${s.mile}`}
                 accessibilityHint="Shows it on the map"
-                style={({ pressed }) => [styles.row, (pressed || on) && styles.rowOn]}>
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                 {/* Inset from the text, like iOS lists: the bubbles read as one column */}
                 {i > 0 ? <View style={styles.divider} /> : null}
                 {/* Same as its pin on the map */}
@@ -122,11 +124,11 @@ const styles = StyleSheet.create({
   wrap: { gap: 8 },
   // A box is allowed here: it *is* the thing (a map)
   frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: trailColors.mapLand },
-  // Full-bleed press/selection, like the other lists
+  // Full-bleed press, like the other lists
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, marginHorizontal: -24, paddingHorizontal: 24 },
-  rowOn: { backgroundColor: colors.fill },
-  divider: { position: 'absolute', top: 0, right: 0, left: 24 + BUBBLE + 3 + 16, height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
-  title: { fontSize: 16, fontWeight: '500', color: colors.ink },
-  detail: { fontSize: 14, color: colors.secondary, marginTop: 2 },
-  mile: { fontSize: 14, color: colors.tertiary, fontVariant: ['tabular-nums'] },
+  rowPressed: { backgroundColor: colors.fill },
+  divider: { position: 'absolute', top: 0, right: 24, left: 24 + BUBBLE + 3 + 16, height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
+  title: type.rowTitle,
+  detail: { ...type.rowDetail, marginTop: 2 },
+  mile: { fontSize: 15, color: colors.tertiary, fontVariant: ['tabular-nums'] },
 });

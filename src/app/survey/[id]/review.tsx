@@ -1,7 +1,8 @@
 // Wrap-up — not in Figma yet. Opened from Finish on the paused session (Pause → Finish, like a workout).
 // Only what needs you, not everything you did: the trail with your pins on the map (tap one to fix it),
 // a one-tap answer for each thing the last survey flagged that no pin re-checked ("Still there", "Gone",
-// "Didn't check": a missing pin can mean it's fixed, so ask), voice pins still without details, and an
+// "Didn't check": a missing pin can mean it's fixed, so ask; each sits on the map as the session's grey
+// spot, under your pins, and its row leads with the same grey disc, so you see where it was), voice pins still without details, and an
 // optional note. Send fills up as the answers come in. Trailhead answers aren't repeated here; they were
 // given minutes ago. The note is one field with the mic in its corner (no second voice-note button under it).
 // Back returns to the paused session.
@@ -14,8 +15,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Section, divider } from '@/components/list';
 import { StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
 import { Chips, SurveyScreen } from '@/components/survey/parts';
-import { RouteOverview, sessionMap, walkPosition } from '@/components/survey/session-map';
+import { RouteOverview, SpotGlyph, routePoint, sessionMap, spotIcon, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
+import { problemSpots } from '@/components/trails/access';
 import { Icon } from '@/components/trails/icons';
 import { Button } from '@/components/ui';
 import { pinIcon, pinMark, recheckAnswers, recheckCoverage, recheckWas } from '@/data/survey';
@@ -59,6 +61,10 @@ export default function WrapUpScreen() {
   // Re-check items no pin covered: each gets a one-tap answer
   const open = recheckCoverage(trail, pins, session.trailhead).filter(r => !r.done);
   const answered = open.filter(r => session.recheck[r.key]).length;
+  // Where the open ones were: grey on the map, as in the session, and the same grey disc leads each row
+  // (trailhead items keep their glyph)
+  const openSpots = problemSpots(trail).filter(s => open.some(r => r.key === s.key));
+  const spots = new Set(openSpots.map(s => s.key));
   const waiting = answered < open.length;
 
   // Back to the session with that pin open on the map
@@ -98,6 +104,7 @@ export default function WrapUpScreen() {
           trailId={trail.id}
           trace={walk.trace}
           pins={pins.map(p => ({ id: p.id, n: p.n, x: p.x, y: p.y, icon: p.kind ? pinIcon(p.kind) : undefined, mark: pinMark(p), needsDetails: !p.kind }))}
+          spots={openSpots.map(s => ({ id: s.key, n: 0, ...routePoint(s.at, map.route, map.aspect), icon: spotIcon(s.key, s.icon) }))}
           width={screenW - GUTTER * 2}
           height={220}
           onPinPress={openPin}
@@ -110,7 +117,9 @@ export default function WrapUpScreen() {
             {open.map((r, i) => (
               <View key={r.key} style={[styles.question, i > 0 && divider]}>
                 <View style={styles.row} accessible accessibilityLabel={`${r.label}, last time ${r.was}`}>
-                  <Icon name={r.icon} size={20} color={colors.secondary} strokeWidth={1.7} />
+                  <View style={styles.glyph}>
+                    {spots.has(r.key) ? <SpotGlyph icon={spotIcon(r.key, r.icon)} /> : <Icon name={r.icon} size={18} color={colors.secondary} strokeWidth={1.7} />}
+                  </View>
                   <Text style={styles.rowLabel}>{r.label}</Text>
                   <Text style={styles.rowWas} numberOfLines={1}>
                     was {recheckWas(r)}
@@ -178,7 +187,9 @@ export default function WrapUpScreen() {
 
 const styles = StyleSheet.create({
   question: { gap: 4, paddingBottom: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  // The session sheet's re-check row: a 26 glyph slot, 14 to the name
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
+  glyph: { width: 26, alignItems: 'center' },
   rowLabel: { fontSize: 15, color: colors.ink },
   rowWas: { flex: 1, fontSize: 15, color: colors.tertiary, textAlign: 'right', fontVariant: ['tabular-nums'] },
 

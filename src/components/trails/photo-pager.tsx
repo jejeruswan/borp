@@ -83,10 +83,12 @@ type Props = {
   photosAccessible?: boolean;
   photoLabel?: (i: number) => string;
   accessibilityLabel?: string;
+  /** Told when a photo is held and let go, so a card can show it's pressed. */
+  onPressChange?: (pressed: boolean) => void;
 };
 
 /** Fills its parent. */
-export function PhotoPager({ photos, pager, covered = 0, coveredTop = 0, enabled = true, onPressPhoto, photosAccessible = true, photoLabel, accessibilityLabel }: Props) {
+export function PhotoPager({ photos, pager, covered = 0, coveredTop = 0, enabled = true, onPressPhoto, photosAccessible = true, photoLabel, accessibilityLabel, onPressChange }: Props) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const many = photos.length > 1;
   const { index, jump } = pager;
@@ -143,6 +145,8 @@ export function PhotoPager({ photos, pager, covered = 0, coveredTop = 0, enabled
             <Pressable
               key={i}
               onPress={() => onPressPhoto(i)}
+              onPressIn={() => onPressChange?.(true)}
+              onPressOut={() => onPressChange?.(false)}
               accessible={photosAccessible}
               accessibilityRole="imagebutton"
               accessibilityLabel={photoLabel?.(i)}

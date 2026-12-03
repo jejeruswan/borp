@@ -1,9 +1,8 @@
 // On the trail (step 3 of 3) — not in Figma yet. The survey session: full-screen map with you walking
 // the trail, a recording timer, and a bottom sheet with what to re-check, the pins so far (also as a
 // list) and the Drop pin / voice buttons. The sheet collapses to just those buttons (drag or tap the
-// grabber) for when you only want to drop pins. Dropping a pin collapses it first so you watch the pin
-// land on the map, then its steps open inside the sheet (src/components/survey/pin-sheet.tsx) with the
-// pin still in view. Tapping the mic records a quick voice pin to fill in later (tap again to drop it);
+// grabber) for when you only want to drop pins. Dropping a pin goes straight to "What's here?" in the same
+// sheet (src/components/survey/pin-sheet.tsx), no collapse first: the map keeps the new pin above it. Tapping the mic records a quick voice pin to fill in later (tap again to drop it);
 // while it records, the mic is a red capsule with a stop square and the note's time, nothing else.
 // What the last survey flagged sits on the map as grey spots (never navy, never your white pins): tap a
 // re-check row or a spot to see where it is, and as you reach one a banner offers to pin it.
@@ -12,12 +11,16 @@
 // sent until Send. Pause is the clock itself (tap again to resume); paused, the capture buttons turn into Resume and Finish, and
 // reaching the end of the trail pauses by itself. Coming back from the wrap-up stays paused (or opens the
 // pin tapped on the wrap-up map).
+// Seeing every pin at once: the round glass button just above the sheet zooms the map out to the whole trail,
+// you and every pin (and the last survey's spots), like Apple Maps' overview; it turns into the location arrow
+// to follow you again. Pins keep their size and may overlap there; that's fine (no clustering). Dropping a pin
+// goes back to following you, since the pin lands where you are.
 // Found out more about the trailhead on the way (a fountain a mile in)? The "At the trailhead" row under the
 // trail name opens the four answers over the map to change, without leaving the survey; the clock keeps
 // whatever state it was in.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, LinearTransition, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, LinearTransition, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -25,13 +28,13 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from '
 
 import { Close, XSmall } from '@/components/icons';
 import { Frost, Glass } from '@/components/glass';
-import { RecDot, StopSquare, TapToRecord } from '@/components/survey/media';
+import { StopSquare, TapToRecord } from '@/components/survey/media';
 import { surveyStyles } from '@/components/survey/parts';
 import { Checked, EvidenceStep, KindStep, MeasureStep, PinView, useKeyboardHeight } from '@/components/survey/pin-sheet';
-import { type MapPin, PinBubble, SessionMap, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
+import { type MapPin, PinBubble, SessionMap, SpotGlyph, routePoint, sessionMap, walkPosition } from '@/components/survey/session-map';
 import { PinRow } from '@/components/survey/summary';
 import { problemSpots } from '@/components/trails/access';
-import { Icon, type IconName } from '@/components/trails/icons';
+import { Icon } from '@/components/trails/icons';
 import { RoundButton } from '@/components/trails/parts';
 import { Button, PillButton } from '@/components/ui';
 import { PIN_KINDS, type PinKind, TRAILHEAD_QUESTIONS, pinIcon, pinMark, recheckCoverage, recheckWas } from '@/data/survey';
@@ -43,8 +46,6 @@ type SheetStep = 'kind' | 'measure' | 'evidence' | 'view';
 // `pin` shows the pin as the list draws it, so the banner points at what just landed on the map
 type Toast = { text: string; pin?: Pin; action?: { label: string; onPress: () => void } };
 
-/** How long the sheet stays collapsed after Drop pin: long enough to watch the pin land and settle. */
-const DROP_MS = 750;
 /** How close (as a share of the trail) you are to a flagged spot before the "Pin it" banner shows. */
 const NEAR = 0.03;
 const SPOT = 'spot:'; // map ids for last survey's spots, so they never clash with pin ids
@@ -64,8 +65,14 @@ export default function SessionScreen() {
   const [voicePin, setVoicePin] = useState({ recording: false, ms: 0 });
   // Full sheet (trail, re-check, pins) or just the capture buttons
   const [expanded, setExpanded] = useState(true);
-  const dropTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (dropTimer.current && clearTimeout(dropTimer.current)), []);
+  // The map zoomed out to the whole trail and every pin, or following you
+  const [overview, setOverview] = useState(false);
+  // The overview button rides just above the sheet, gliding with it as it resizes
+  const sheetTop = useSharedValue(360);
+  useEffect(() => {
+    sheetTop.set(reduceMotion ? sheetHeight + keyboard : withSpring(sheetHeight + keyboard, spring.glide));
+  }, [sheetHeight, keyboard, sheetTop, reduceMotion]);
+  const aboveSheet = useAnimatedStyle(() => ({ bottom: sheetTop.get() + 12 }));
 
   // Drag the grabber down to collapse, up to expand; a tap toggles
   const handlePan = useMemo(
@@ -173,23 +180,21 @@ export default function SessionScreen() {
     ...extra,
   });
 
-  // Collapse, let the pin drop where you are, then ask what it is. The map keeps the pin above the sheet.
+  // Drop the pin where you are and ask what it is right away, in the sheet as it is (no collapse in
+  // between: it read as the sheet closing). The map keeps the pin above the sheet.
   function dropPin(kind?: PinKind) {
     if (draft) return; // one pin at a time
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setCoach(false);
     setToast(null);
     setSpotKey(null);
-    setExpanded(false);
+    setOverview(false); // the pin lands where you are
     setDraft(newPin({ kind }));
     setIsNew(true);
-    setStep(null);
-    if (dropTimer.current) clearTimeout(dropTimer.current);
-    dropTimer.current = setTimeout(() => setStep(kind ? 'measure' : 'kind'), reduceMotion ? 0 : DROP_MS);
+    setStep(kind ? 'measure' : 'kind');
   }
 
   function closeSheet() {
-    if (dropTimer.current) clearTimeout(dropTimer.current);
     setStep(null);
     setDraft(null);
   }
@@ -305,7 +310,24 @@ export default function SessionScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <SessionMap trailId={trail.id} bottom={sheetHeight + keyboard} you={walk} trace={walk.trace} pins={mapPins} activeId={activeId} onPinPress={openPin} />
+      <SessionMap trailId={trail.id} bottom={sheetHeight + keyboard} you={walk} trace={walk.trace} pins={mapPins} activeId={activeId} overview={overview} onPinPress={openPin} />
+
+      {/* Every pin at once, or back to following you (not while a pin is being dropped or edited) */}
+      {!step || step === 'view' ? (
+        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} pointerEvents="box-none" style={[styles.overviewWrap, aboveSheet]}>
+          <RoundButton
+            label={overview ? 'Follow me' : 'Show all pins'}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setOverview(o => !o);
+            }}
+            style={styles.overviewButton}>
+            <Animated.View key={overview ? 'follow' : 'all'} entering={FadeIn.duration(160)}>
+              <Icon name={overview ? 'locate' : 'trails'} size={20} color={colors.ink} strokeWidth={1.9} />
+            </Animated.View>
+          </RoundButton>
+        </Animated.View>
+      ) : null}
 
       {/* Top bar */}
       <RoundButton label="Pause and exit" onPress={exit} style={{ top: insets.top + 6, left: 16 }}>
@@ -322,7 +344,6 @@ export default function SessionScreen() {
             accessibilityLabel={`${running ? 'Recording' : 'Paused'}, ${formatElapsed(elapsed)}`}
             accessibilityHint={running ? 'Pauses the survey' : 'Resumes the survey'}
             style={({ pressed }) => [styles.statusInner, pressed && surveyStyles.pressed]}>
-            {running ? <RecDot /> : null}
             <Text style={styles.statusText}>{running ? formatElapsed(elapsed) : `Paused · ${formatElapsed(elapsed)}`}</Text>
             <Icon name={running ? 'pause' : 'play'} size={18} color={colors.ink} strokeWidth={2.4} />
           </Pressable>
@@ -590,15 +611,6 @@ export default function SessionScreen() {
   );
 }
 
-/** Last survey's spot as it looks on the map, small: grey disc, white glyph. */
-function SpotGlyph({ icon, size = 26 }: { icon: IconName; size?: number }) {
-  return (
-    <View style={[styles.spotGlyph, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Icon name={icon} size={Math.round(size * 0.58)} color={colors.white} strokeWidth={2.2} optical />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.pressed }, // the map's backdrop while it loads
@@ -612,6 +624,8 @@ const styles = StyleSheet.create({
   finishText: { fontSize: 15, fontWeight: '600', color: colors.ink },
 
   float: { position: 'absolute', left: 16, right: 16 },
+  overviewWrap: { position: 'absolute', right: 16, width: 44, height: 44 },
+  overviewButton: { top: 0, left: 0 },
   // Every banner is the same height with or without a pill, and its text starts after the same glyph slot
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16 },
   bannerGlyph: { width: 36, alignItems: 'center' },
@@ -619,7 +633,6 @@ const styles = StyleSheet.create({
   bannerText: { fontSize: 15, color: colors.secondary, marginTop: 1 },
   pinIt: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.ink },
   pinItText: { fontSize: 15, fontWeight: '600', color: colors.white },
-  spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lastSurvey },
 
   sheet: {
     position: 'absolute',

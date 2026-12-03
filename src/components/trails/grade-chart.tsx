@@ -1,6 +1,7 @@
 // Grade along the trail: one bar per stretch, so you can see *where* it gets steep, not just how steep.
 // Bars over the 5% guideline are solid black; the rest a light grey. Drag across to read any stretch: the
-// stretch under your finger stays solid and the rest step back.
+// stretch under your finger stays solid and the rest step back. The trail page's rhythm and type: a 13
+// caption 16 above the bars, the 5% mark and the axis 13 (no 11s or 12s).
 // Prototype: the survey data only has the steepest grade, so the profile is generated from the trail's
 // seed and scaled so its peak matches that reading.
 import { useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import type { Trail } from '@/data/trails';
-import { colors } from '@/theme';
+import { colors, type } from '@/theme';
 
 const BARS = 44;
 const GAP = 2;
@@ -123,7 +124,7 @@ export function GradeChart({ trail, steepest }: { trail: Trail; steepest: string
           </Svg>
         ) : null}
         {/* The guideline's value sits at its right end, above the dashes */}
-        {width ? <Text style={[styles.guide, { top: y(GUIDELINE) - 17 }]}>{GUIDELINE}%</Text> : null}
+        {width ? <Text style={[styles.guide, { top: y(GUIDELINE) - 19 }]}>{GUIDELINE}%</Text> : null}
       </View>
 
       <View style={styles.axis}>
@@ -135,13 +136,13 @@ export function GradeChart({ trail, steepest }: { trail: Trail; steepest: string
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  caption: { fontSize: 13, fontWeight: '600', color: colors.tertiary },
+  wrap: { gap: 6 },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 10 },
+  caption: type.caption,
   readout: { fontSize: 13, color: colors.secondary, fontVariant: ['tabular-nums'] },
   readoutActive: { color: colors.ink, fontWeight: '600' },
   plot: { height: HEIGHT + 1 },
-  guide: { position: 'absolute', right: 0, fontSize: 11, fontWeight: '600', color: colors.tertiary, backgroundColor: colors.white, paddingLeft: 4 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 },
-  tick: { fontSize: 12, color: colors.tertiary, fontVariant: ['tabular-nums'] },
+  guide: { position: 'absolute', right: 0, fontSize: 13, fontWeight: '600', color: colors.tertiary, backgroundColor: colors.white, paddingLeft: 4 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  tick: { fontSize: 13, color: colors.tertiary, fontVariant: ['tabular-nums'] },
 });

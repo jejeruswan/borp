@@ -1,7 +1,7 @@
 // Shared pieces for the profile and settings screens — not in Figma yet; styled like the trail screens
 // (flat white, 24pt gutter, hairlines instead of boxes, round glass back button, large title that tucks
 // into a frosted bar as you scroll, like iOS).
-import { Children, type ReactElement, type ReactNode, cloneElement, isValidElement } from 'react';
+import { Children, type ReactElement, type ReactNode, cloneElement, isValidElement, useState } from 'react';
 import { Image, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,8 @@ export function ProfileAvatar({ user, size = 72 }: { user: Pick<User, 'name' | '
 type SubScreenProps = {
   title: string;
   subtitle?: string;
+  /** Above the title, e.g. a person's photo on BORP's page for them (like Contacts). */
+  lead?: ReactNode;
   /** Pinned bottom bar, e.g. a Save button. */
   cta?: ReactNode;
   /** Space between the body's blocks. Settings' caption-over-rows groups use 24, so about 40 of white sits
@@ -42,8 +44,10 @@ type SubScreenProps = {
 
 /** Pushed profile screen: round back button, large title, scrolling body. The title slides into a
  *  frosted bar once it scrolls under the back button. */
-export function SubScreen({ title, subtitle, cta, gap, children }: SubScreenProps) {
+export function SubScreen({ title, subtitle, lead, cta, gap, children }: SubScreenProps) {
   const insets = useSafeAreaInsets();
+  // A lead pushes the title down, so the bar takes it over that much later
+  const [leadH, setLeadH] = useState(0);
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(e => {
     y.set(e.contentOffset.y);
@@ -59,6 +63,11 @@ export function SubScreen({ title, subtitle, cta, gap, children }: SubScreenProp
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets>
         <View style={styles.heading}>
+          {lead ? (
+            <View style={styles.lead} onLayout={e => setLeadH(e.nativeEvent.layout.height + 16)}>
+              {lead}
+            </View>
+          ) : null}
           <Text style={type.title} accessibilityRole="header">
             {title}
           </Text>
@@ -66,7 +75,7 @@ export function SubScreen({ title, subtitle, cta, gap, children }: SubScreenProp
         </View>
         {children}
       </Animated.ScrollView>
-      <TitleBar title={title} y={y} from={20} to={52} />
+      <TitleBar title={title} y={y} from={20 + leadH} to={52 + leadH} />
       <BackButton />
       {cta ? <BottomBar>{cta}</BottomBar> : null}
     </View>
@@ -163,7 +172,8 @@ export function SwitchRow({ icon, label, detail, value, onChange, divider }: Swi
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.navy, false: colors.pressed }}
+        // Black when on, like a chosen chip or tile: navy is for things that need you, and an on switch doesn't
+        trackColor={{ true: colors.ink, false: colors.pressed }}
         thumbColor={colors.white}
         ios_backgroundColor={colors.pressed}
         // react-native-web tints the thumb teal when on unless told otherwise
@@ -179,6 +189,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { paddingHorizontal: GUTTER, gap: 36 },
   heading: { gap: 6 },
+  lead: { marginBottom: 10 }, // + the heading's 6: 16 from the photo to the name
   subtitle: { fontSize: 15, lineHeight: 21, color: colors.secondary },
 
   photo: { backgroundColor: colors.fill },

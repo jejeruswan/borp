@@ -2,7 +2,10 @@
 // words only, no glyph per row (none told you more than its words, and two of them were the same arrow).
 // One line of help only where a first-timer would guess wrong; the rest is in VoiceOver hints. Rows with
 // nothing to show ("Offline trails · None", "Waiting to send · Nothing") are hidden, and the email lives in
-// Personal info. Groups sit 24 apart, about 40 of white between a group's last row and the next caption.
+// Personal info. No group of one row under a caption that repeats it: the saved trails sit under the switch
+// that saves them (their size alone: a bare "1 ·" before it read oddly, so the count is in the hint), what's waiting under the upload switch, and
+// Volunteer with BORP with Surveying. Groups sit 24 apart, about 40 of white between a group's last row and
+// the next caption.
 // Everything here is local to the prototype: switches remember their state until the app reloads.
 import { Alert, Linking, Platform, StyleSheet, Text } from 'react-native';
 import Constants from 'expo-constants';
@@ -85,29 +88,39 @@ export default function SettingsScreen() {
           value={settings.autoOffline}
           onChange={v => setSetting('autoOffline', v)}
         />
+        {offlineCount ? (
+          <Row
+            label="Offline trails"
+            value={`${offlineCount * OFFLINE_PACK_MB} MB`}
+            onPress={() =>
+              confirm('Remove offline trails?', 'You can save them again from any trail before you go.', 'Remove', () => {
+                clearOffline();
+              })
+            }
+            accessibilityHint={`${offlineCount} ${offlineCount === 1 ? 'trail' : 'trails'} saved. Removes their maps from this phone`}
+          />
+        ) : null}
         <SwitchRow
           label="Upload media on Wi-Fi only"
           detail="Surveys still send right away"
           value={settings.wifiOnly}
           onChange={v => setSetting('wifiOnly', v)}
         />
+        {waiting ? <Row label="Waiting to send" value={`${waiting} ${waiting === 1 ? 'survey' : 'surveys'}`} /> : null}
         <Row
           label="How surveys work"
           // The primer only needs a trail id to continue into a survey; review=1 just closes it
           onPress={() => router.push({ pathname: '/survey/[id]/primer', params: { id: 'guide', review: '1' } })}
         />
-      </Group>
-
-      {/* BORP's own volunteers get trails assigned; BORP's admins are already in */}
-      {!isAdmin ? (
-        <Group title="BORP">
+        {/* BORP's own volunteers get trails assigned; BORP's admins are already in */}
+        {!isAdmin ? (
           <Row
             label="Volunteer with BORP"
             value={me.affiliation === 'borp' ? 'Yes' : me.request ? 'Requested' : undefined}
             onPress={() => router.push('/account/join')}
           />
-        </Group>
-      ) : null}
+        ) : null}
+      </Group>
 
       <Group title="Notifications">
         <SwitchRow label="When BORP reviews my survey" value={settings.notifyReview} onChange={v => setSetting('notifyReview', v)} />
@@ -127,22 +140,6 @@ export default function SettingsScreen() {
           onChange={v => setSetting('showName', v)}
         />
         <Row label="Location access" onPress={() => Linking.openSettings()} accessibilityHint="Opens your phone’s Settings" />
-      </Group>
-
-      <Group title="On this phone">
-        {offlineCount ? (
-          <Row
-            label="Offline trails"
-            value={`${offlineCount} · ${offlineCount * OFFLINE_PACK_MB} MB`}
-            onPress={() =>
-              confirm('Remove offline trails?', 'You can save them again from any trail before you go.', 'Remove', () => {
-                clearOffline();
-              })
-            }
-            accessibilityHint="Removes saved trail maps"
-          />
-        ) : null}
-        {waiting ? <Row label="Waiting to send" value={`${waiting} ${waiting === 1 ? 'survey' : 'surveys'}`} /> : null}
       </Group>
 
       <Group title="Help">

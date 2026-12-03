@@ -94,7 +94,6 @@ export default function ReviewSurveyScreen() {
               trace={sessionMap(trail.id).route}
               pins={fix.pins.map(p => ({ id: p.id, n: p.n, x: p.x, y: p.y, icon: p.kind ? pinIcon(p.kind) : undefined, mark: pinMark(p), needsDetails: !p.kind }))}
               width={mapW}
-              height={Math.round(mapW * 1.1)}
               onPinPress={pinId => !published && openPin(sub.id, pinId)}
             />
           </View>

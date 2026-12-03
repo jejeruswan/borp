@@ -66,13 +66,12 @@ export function useQueue() {
 export const awaitsBorp = (s: Submission) => s.messages?.at(-1)?.from === 'surveyor';
 const lastActivity = (s: Submission) => s.messages?.at(-1)?.at ?? s.review?.at ?? s.sentAt;
 
-/** Activity, for sorting volunteers: surveys in the last year count most, then how recently they were around. */
+/** What someone has done: how many surveys, how far, and when they last sent one (0 if never). */
 export function useActivity() {
   const { allSubmissions } = useSurvey();
   return (p: Person) => {
-    const yearAgo = Date.now() - YEAR;
     const theirs = allSubmissions.filter(s => s.by === p.email || s.coBy?.includes(p.email));
-    return { surveys: theirs.length, recent: theirs.filter(s => s.sentAt > yearAgo).length, miles: theirs.reduce((n, s) => n + s.miles, 0) };
+    return { surveys: theirs.length, lastSent: Math.max(0, ...theirs.map(s => s.sentAt)), miles: theirs.reduce((n, s) => n + s.miles, 0) };
   };
 }
 
@@ -209,7 +208,6 @@ export function useActivityLine() {
 const THUMB = 56;
 /** A row's picture plus the row's 14 gap: where the name starts. */
 export const TEXT_INDENT = THUMB + 14;
-const YEAR = 365 * 86_400_000;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

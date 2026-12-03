@@ -1,6 +1,6 @@
 // A trail's photos with its Apple Maps route in a small square in the corner. Swipe the photos (dots say
 // where you are); tapping the square swaps the one showing with the route, so the route can fill the frame.
-// Used by the list cards.
+// Used by the list cards. Held, the photo darkens a step (the card's pressed state); the words under it don't fade.
 // A short white pill in the photo's top-left corner, like Airbnb's badges ("Resurvey due"). The save heart sits top-right (the card adds it). Offline downloads aren't shown here: they only matter once you start a survey (Get ready).
 import { useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 
 import { trailPhotos } from '@/data/trail-photos';
 import type { Trail } from '@/data/trails';
-import { colors, shadow, trailColors } from '@/theme';
+import { colors, overlay, shadow, trailColors } from '@/theme';
 import { PhotoPager, type PhotoPagerState } from './photo-pager';
 import { TrailSnapshot } from './trail-image';
 
@@ -47,9 +47,13 @@ type Props = {
   insetAccessible?: boolean;
   /** A short white pill in the top-left corner, e.g. "Resurvey due". */
   tag?: string;
+  /** The card is held: the photo darkens a step, the way a row fills (the words under it stay as they are). */
+  pressed?: boolean;
+  /** Told when the photo itself is held and let go (it's its own button, so the card can't see it). */
+  onPressChange?: (pressed: boolean) => void;
 };
 
-export function TrailMedia({ trail, swap, pager, onPress, style, inset = 64, edge = 16, insetAccessible = true, tag }: Props) {
+export function TrailMedia({ trail, swap, pager, onPress, style, inset = 64, edge = 16, insetAccessible = true, tag, pressed = false, onPressChange }: Props) {
   const photos = trailPhotos(trail.id);
   const photo = photos[pager.index] ?? photos[0];
   const { swapped } = swap;
@@ -70,9 +74,11 @@ export function TrailMedia({ trail, swap, pager, onPress, style, inset = 64, edg
             <TrailSnapshot trail={trail} variant="card" />
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, largePhoto]} pointerEvents={swap.showMap ? 'none' : 'auto'}>
-            <PhotoPager photos={photos} pager={pager} enabled={!swap.showMap} onPressPhoto={onPress} photosAccessible={insetAccessible} />
+            <PhotoPager photos={photos} pager={pager} enabled={!swap.showMap} onPressPhoto={onPress} photosAccessible={insetAccessible} onPressChange={onPressChange} />
           </Animated.View>
 
+          {/* Over the photo, under the corner map: the controls on the photo stay as they are */}
+          {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pressed]} /> : null}
           <Animated.View style={[styles.inset, { width: inset, height: inset, right: edge, bottom: edge, borderRadius: inset * 0.19 }, insetMotion]}>
             <Pressable
               onPress={swap.toggle}
@@ -91,7 +97,10 @@ export function TrailMedia({ trail, swap, pager, onPress, style, inset = 64, edg
         </>
       ) : (
         // Trails added in the app have no photo yet: the route map fills the frame instead
-        <TrailSnapshot trail={trail} variant="card" />
+        <>
+          <TrailSnapshot trail={trail} variant="card" />
+          {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pressed]} /> : null}
+        </>
       )}
       {tag ? (
         // The card's own label says it for VoiceOver
@@ -116,6 +125,7 @@ const styles = StyleSheet.create({
   },
   insetClip: { flex: 1, overflow: 'hidden', backgroundColor: trailColors.mapLand },
   insetPressed: { opacity: 0.8 },
+  pressed: { backgroundColor: overlay.pressed },
   // White to match the heart's outline and the map's keyline; the shadow keeps it apart from the light map
   label: {
     position: 'absolute',

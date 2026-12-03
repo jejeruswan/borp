@@ -155,7 +155,7 @@ type KeyReadings = NonNullable<ReturnType<typeof keyReadings>>;
  *  big numbers; the one that's over repeats the navy ✗ and says what's wrong ("✗ Too steep"), fine ones just
  *  say what they are. "Within limits", never "you can go": that's theirs to decide. Only the readings that
  *  apply to you: a cane or crutches fit any path, so no width. Nothing set: the caption is the invitation
- *  ("♿ Set how you go on trails ›", navy and a size up, since it's the one thing on the page that needs you)
+ *  ("♿ Check if this trail works for you ›", navy and a size up; it says what you get, not a chore, since it's the one thing on the page that needs you)
  *  and the words compare with the guideline. The first time it goes straight to adding one, not to an empty list. */
 function ForYou({ readings }: { readings: KeyReadings }) {
   const { aids, mobility } = useAccount();
@@ -170,7 +170,7 @@ function ForYou({ readings }: { readings: KeyReadings }) {
   return (
     <Section
       gap={16}
-      title={mobility ? `${over ? 'Outside' : 'Within'} limits for ${aidFor(mobility)}` : 'Set how you go on trails'}
+      title={mobility ? `${over ? 'Outside' : 'Within'} limits for ${aidFor(mobility)}` : 'Check if this trail works for you'}
       lead={
         mobility ? (
           <Icon name={over ? 'x' : 'check'} size={13} color={over ? colors.navy : colors.ink} strokeWidth={2.6} />
@@ -255,24 +255,23 @@ function MapSection({ trail, onDirections }: { trail: Trail; onDirections: (a: A
 /* ---------- 4. What's at the start? ---------- */
 
 const TRAILHEAD_ICON: Record<(typeof TRAILHEAD)[number], IconName> = { parking: 'parking', restroom: 'restroom', water: 'water' };
-// How far each glyph sits in from its 24pt box, so its left edge lines up with the words under it
-const TRAILHEAD_INSET: Record<(typeof TRAILHEAD)[number], number> = { parking: 4, restroom: 5.5, water: 6 };
 const TRAILHEAD_SPOKEN: Record<(typeof TRAILHEAD)[number], string> = { parking: 'Parking', restroom: 'Restroom', water: 'Drinking water' };
 
-/** Three across, like the readings. "At trailhead" under a restroom repeats the caption, so it goes. */
+/** Three across, each centred in its third: the glyph over its words, and the same space between every column
+ *  however long the words (left-aligned, "Accessible" and "Fountain" sat at uneven gaps and the glyphs, with
+ *  their own side-bearings, never quite lined up with the words). "At trailhead" under a restroom repeats the
+ *  caption, so it goes. A little more room under the caption than other sections: the glyphs need air. */
 function Trailhead({ trail }: { trail: Trail }) {
   const th = trail.trailhead!;
   return (
-    <Section title="At the trailhead" gap={16}>
+    <Section title="At the trailhead" gap={24}>
       <View style={styles.readings}>
         {TRAILHEAD.map(key => {
           const item = th[key];
           const detail = item.detail === 'At trailhead' ? null : item.detail;
           return (
             <View key={key} style={styles.cell} accessible accessibilityLabel={`${TRAILHEAD_SPOKEN[key]}: ${item.value}${detail ? `, ${detail}` : ''}`}>
-              <View style={{ marginLeft: -TRAILHEAD_INSET[key] }}>
-                <Icon name={TRAILHEAD_ICON[key]} size={24} color={colors.ink} strokeWidth={1.5} />
-              </View>
+              <Icon name={TRAILHEAD_ICON[key]} size={24} color={colors.ink} strokeWidth={1.5} />
               <Text style={styles.cellValue}>{item.value}</Text>
               {detail ? <Text style={styles.cellDetail}>{detail}</Text> : null}
             </View>
@@ -365,9 +364,9 @@ const styles = StyleSheet.create({
   distance: { flex: 1, fontSize: 15, color: colors.secondary },
 
   // A name over a 13 detail, like the readings' number over its word; the glyph sits close over its name
-  cell: { flex: 1, alignItems: 'flex-start', gap: 2, paddingRight: 8 },
-  cellValue: { ...type.rowTitle, marginTop: 10 },
-  cellDetail: { fontSize: 13, lineHeight: 18, color: colors.secondary },
+  cell: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
+  cellValue: { ...type.rowTitle, marginTop: 10, textAlign: 'center' },
+  cellDetail: { fontSize: 13, lineHeight: 18, color: colors.secondary, textAlign: 'center' },
 
   // Full bleed, hairlines and press highlight alike, like the other lists
   more: { marginTop: -8, marginHorizontal: -GUTTER, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline },

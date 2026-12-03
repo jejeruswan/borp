@@ -126,7 +126,7 @@ export default function ReviewPinScreen() {
             <Text style={styles.readingUnit}>{unit}</Text>
           </View>
           {/* Outside the guideline: say how, in navy words. Fine: the guideline, grey */}
-          <Text style={[styles.verdict, mark === 'warn' && styles.verdictOut]}>{mark === 'warn' ? k.fails : k.guideline ? `Guideline ${k.guideline}` : ''}</Text>
+          <Text style={[styles.verdict, mark === 'warn' && styles.verdictOut]}>{mark === 'warn' ? k.fails : k.guideline ? `Guideline: ${k.guideline}` : ''}</Text>
         </Section>
       ) : null}
 

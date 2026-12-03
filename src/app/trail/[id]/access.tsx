@@ -1,17 +1,19 @@
-// Grade and surface — one tap from the trail page. The detail behind the three readings: where it gets
-// steep (chart, drag to read), what the path is made of and what's in the way.
-// No guideline table: the chart draws the 5% line, and every reading outside a guideline already says by how
-// much ("2.5 in high, over 2 in").
+// Grade and surface — one tap from the trail page. The detail behind the three readings, one question per
+// section like the trail page: where it gets steep (chart, drag to read), what the path is made of, what's in
+// the way. Each is a 13 caption over its answer (17, with a 15 line under it), 16 apart, sections 40 apart.
+// No glyphs beside the answers: the caption names them ("None found" needs "Obstacles" over it, and the layers
+// and rock glyphs didn't say it on their own). Navy only for the words that say something's outside a
+// guideline ("Not passable"). No guideline table: the chart draws the 5% line, and every reading outside a
+// guideline already says how.
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { SubScreen } from '@/components/account/parts';
-import { divider } from '@/components/list';
+import { Section } from '@/components/list';
 import { keyReadings } from '@/components/trails/access';
 import { GradeChart } from '@/components/trails/grade-chart';
-import { Icon } from '@/components/trails/icons';
 import { useTrails } from '@/state/trails';
-import { colors } from '@/theme';
+import { colors, type } from '@/theme';
 
 export default function TrailAccessScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,28 +23,23 @@ export default function TrailAccessScreen() {
   const path = (trail.conditions ?? []).filter(c => c.icon === 'surface' || c.icon === 'rock');
 
   return (
-    <SubScreen title="Grade and surface" subtitle={`${trail.name} · ${trail.last} survey`}>
+    <SubScreen title="Grade and surface" subtitle={`${trail.name} · ${trail.last} survey`} gap={40}>
       <GradeChart trail={trail} steepest={readings.grade.value} />
 
-      <View>
-        {path.map((c, i) => (
-          <View key={c.label} style={[styles.row, i > 0 && divider]} accessible accessibilityLabel={`${c.label}: ${c.value}${c.note ? `, ${c.note}` : ''}`}>
-            <Icon name={c.icon} size={24} color={colors.ink} strokeWidth={1.5} />
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle}>{c.value}</Text>
-              {c.note ? <Text style={[styles.rowDetail, c.mark === 'warn' && styles.outside]}>{c.note}</Text> : null}
-            </View>
+      {path.map(c => (
+        <Section key={c.label} title={c.label} gap={16}>
+          <View accessible accessibilityLabel={`${c.label}: ${c.value}${c.note ? `, ${c.note}` : ''}`} style={styles.answer}>
+            <Text style={styles.value}>{c.value}</Text>
+            {c.note ? <Text style={[type.rowDetail, c.mark === 'warn' && styles.outside]}>{c.note}</Text> : null}
           </View>
-        ))}
-      </View>
+        </Section>
+      ))}
     </SubScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
-  rowTitle: { fontSize: 16, color: colors.ink },
-  rowDetail: { fontSize: 14, color: colors.secondary, marginTop: 2 },
+  answer: { gap: 2 },
+  value: { ...type.rowTitle },
   outside: { color: colors.navy, fontWeight: '500' },
 });

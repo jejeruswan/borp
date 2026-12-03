@@ -1,12 +1,13 @@
 // Drop-pin steps, shown inside the session's bottom sheet so the dropped pin stays visible on the map:
 // 1. What's here? (glyph-over-name tiles, the same tile as step 3)  2. Measure: the question (its ? opens the
 //    how-to), one guideline line that turns into the verdict as you measure, the number + unit centred
-//    between − and +  3. Photo / voice / note, then Save (no subtitle: the map and step 2 already show the pin).
+//    between − and +  3. Photo / library / voice tiles (recording, the mic grows into a red capsule), a one-line
+//    note that grows, then Save (no subtitle: the map and step 2 already show the pin).
 // Tapping a pin on the map opens PinView: what it is, where, the reading big with a small unit, the same line.
 // Not in Figma yet; styled like the other survey screens.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
@@ -17,7 +18,7 @@ import { Button } from '@/components/ui';
 import { PIN_KINDS, type PinKind, type PinKindInfo, formatPinValue, pinKind, pinMark } from '@/data/survey';
 import type { Pin } from '@/state/survey';
 import { colors, spring } from '@/theme';
-import { PhotoThumb, RecDot, StopSquare, TapToRecord, VoiceNoteRow, pickPhoto, takePhoto } from './media';
+import { PhotoThumb, StopSquare, TapToRecord, VoiceNoteRow, pickPhoto, takePhoto } from './media';
 import { Chips, surveyStyles } from './parts';
 
 /* ---------- Keyboard ---------- */
@@ -133,12 +134,13 @@ export function KindStep({ pin, onPick, onClose }: { pin: Pin; onPick: (k: PinKi
               }}
               accessibilityRole="button"
               accessibilityLabel={`${k.label}. ${k.hint}`}
+              accessibilityState={{ selected: on }}
               style={({ pressed }) => [styles.tile, on && styles.tileOn, pressed && surveyStyles.pressed]}>
               {/* The glyph and name say it; the hint is for the screen reader. Names sit in a two-line slot
                   so every glyph in a row lines up, whether its name wraps or not */}
-              <Icon name={k.icon} size={26} color={colors.ink} strokeWidth={1.7} />
+              <Icon name={k.icon} size={26} color={on ? colors.white : colors.ink} strokeWidth={1.7} />
               <View style={styles.tileLabelSlot}>
-                <Text style={styles.tileLabel} numberOfLines={2}>
+                <Text style={[styles.tileLabel, on && styles.tileLabelOn]} numberOfLines={2}>
                   {k.label}
                 </Text>
               </View>
@@ -199,7 +201,7 @@ export function MeasureStep({
       ) : null}
 
       {/* The title asks the question, so the chips need no caption; the height under them does */}
-      {k.choices ? <Chips options={k.choices.map(c => c.label)} value={pin.choice} onChange={choice => onChange({ choice })} label={k.choiceLabel ?? k.label} /> : null}
+      {k.choices ? <ChoiceWithOther kind={k} choice={pin.choice} onChange={choice => onChange({ choice })} /> : null}
       {k.measure === 'inches' ? (
         <View style={styles.field}>
           {k.choices ? <Text style={styles.fieldLabel}>Height</Text> : null}
@@ -211,10 +213,43 @@ export function MeasureStep({
   );
 }
 
+const OTHER = 'Other';
+
 /**
- * One line that is first the guideline, then the verdict as you measure: the navy check joins it when the
- * reading meets it; when it doesn't, navy words say how ("Narrower than 36 in"), which already carry the
- * guideline. Never a second "Meets it" word, a coloured pill or a warning glyph.
+ * The kind's chips; "Other" opens a field right under them to say what it is. What they type becomes the
+ * pin's choice, so it reads as its name everywhere after (lists, the pin, BORP's side); blank stays "Other".
+ */
+function ChoiceWithOther({ kind, choice, onChange }: { kind: PinKindInfo; choice?: string; onChange: (choice: string | undefined) => void }) {
+  const labels = kind.choices!.map(c => c.label);
+  const isOther = !!choice && (choice === OTHER || !labels.includes(choice));
+  const typed = isOther && choice !== OTHER ? choice : '';
+  return (
+    <>
+      <Chips options={labels} value={isOther ? OTHER : choice} onChange={onChange} label={kind.choiceLabel ?? kind.label} />
+      {isOther ? (
+        <Animated.View entering={FadeIn.duration(200)}>
+          <TextInput
+            value={typed}
+            onChangeText={t => onChange(t.trim() ? t : OTHER)}
+            placeholder="What is it?"
+            placeholderTextColor={colors.muted}
+            selectionColor={colors.selection}
+            autoFocus={!typed}
+            autoCapitalize="sentences"
+            returnKeyType="done"
+            accessibilityLabel={`Other ${(kind.choiceLabel ?? kind.label).toLowerCase()}, what is it?`}
+            style={styles.otherInput}
+          />
+        </Animated.View>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * One line that is first the guideline ("Guideline: 36 in or wider"), then the verdict as you measure:
+ * meets it → a navy stroke check + "Passes · 36 in or wider" (the bar stays readable); doesn't → navy words
+ * say how ("Narrower than 36 in"), which already carry the guideline. Never a coloured pill or warning glyph.
  */
 function GuidelineLine({ kind, mark }: { kind: PinKindInfo; mark?: 'ok' | 'warn' }) {
   if (!kind.guideline) return null;
@@ -225,11 +260,17 @@ function GuidelineLine({ kind, mark }: { kind: PinKindInfo; mark?: 'ok' | 'warn'
       </Text>
     );
   return (
-    <View style={styles.inline} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${mark === 'ok' ? 'Meets guideline' : 'Guideline'}, ${kind.guideline}`}>
+    <View style={styles.inline} accessible accessibilityLiveRegion="polite" accessibilityLabel={mark === 'ok' ? `Passes the guideline, ${kind.guideline}` : `Guideline, ${kind.guideline}`}>
       {mark === 'ok' ? <GuidelineMark mark="ok" /> : null}
-      <Text style={styles.guideText}>
-        Guideline <Text style={styles.guideStrong}>{kind.guideline}</Text>
-      </Text>
+      {mark === 'ok' ? (
+        <Text style={styles.guideText}>
+          <Text style={styles.guideStrong}>Passes</Text> · {kind.guideline}
+        </Text>
+      ) : (
+        <Text style={styles.guideText}>
+          Guideline: <Text style={styles.guideStrong}>{kind.guideline}</Text>
+        </Text>
+      )}
     </View>
   );
 }
@@ -359,6 +400,8 @@ function LevelReader({ kind, value, onChange }: { kind: PinKindInfo; value?: num
 
 export function EvidenceStep({ pin, onChange, onBack, onSave }: { pin: Pin; onChange: (patch: Partial<Pin>) => void; onBack: () => void; onSave: () => void }) {
   const [rec, setRec] = useState({ recording: false, ms: 0 });
+  // Web previews only: a browser's text area doesn't grow with its text, so size it to what's typed
+  const [webNoteHeight, setWebNoteHeight] = useState<number>();
   const addPhoto = async (from: 'camera' | 'library') => {
     const uri = from === 'camera' ? await takePhoto() : await pickPhoto();
     if (uri) onChange({ photos: [...pin.photos, uri] });
@@ -386,18 +429,10 @@ export function EvidenceStep({ pin, onChange, onBack, onSave }: { pin: Pin; onCh
           label="Record voice note"
           onNote={note => onChange({ voice: [...pin.voice, note] })}
           onStateChange={setRec}
-          style={({ pressed }) => [styles.captureTile, rec.recording && styles.captureTileRec, pressed && surveyStyles.pressed]}>
+          style={({ pressed }) => [styles.captureTile, pressed && surveyStyles.pressed]}>
           {({ recording, ms }) =>
             recording ? (
-              <>
-                <View style={styles.stopDot}>
-                  <StopSquare size={12} />
-                </View>
-                <View style={styles.inline}>
-                  <RecDot size={7} />
-                  <Text style={[styles.captureLabel, styles.recLabel]}>{formatMs(ms)}</Text>
-                </View>
-              </>
+              <RecordingCapsule ms={ms} />
             ) : (
               <>
                 <Icon name="mic" size={26} color={colors.ink} strokeWidth={1.7} />
@@ -429,10 +464,37 @@ export function EvidenceStep({ pin, onChange, onBack, onSave }: { pin: Pin; onCh
         placeholder="Add a note"
         placeholderTextColor={colors.muted}
         multiline
+        // One line to start, growing as you write (native does this itself; a browser's text area opens two
+        // lines tall and scrolls instead)
+        rows={Platform.OS === 'web' ? 1 : undefined}
+        onContentSizeChange={Platform.OS === 'web' ? e => setWebNoteHeight(e.nativeEvent.contentSize.height) : undefined}
         accessibilityLabel="Note"
-        style={styles.noteInput}
+        style={[styles.noteInput, webNoteHeight ? { height: webNoteHeight } : null]}
       />
     </Step>
+  );
+}
+
+/**
+ * Recording on Show what you saw: the tile stays grey and the mic grows into a red capsule (stop square + live
+ * time), the same capsule the session's and trailhead's mics turn into. A whole red tile was the largest red in
+ * the app; the capsule says "recording" with less of it, and the growing shape says the tap took.
+ */
+function RecordingCapsule({ ms }: { ms: number }) {
+  const reduceMotion = useReducedMotion();
+  const grow = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (!reduceMotion) grow.set(withSpring(1, spring.glide));
+  }, [grow, reduceMotion]);
+  // From a circle where the mic was to the capsule
+  const shape = useAnimatedStyle(() => ({ width: REC_H + (REC_W - REC_H) * grow.get() }));
+  return (
+    <Animated.View style={[styles.recCapsule, shape]}>
+      <StopSquare size={14} />
+      <Animated.Text entering={reduceMotion ? undefined : FadeIn.duration(160).delay(120)} numberOfLines={1} style={styles.recTime}>
+        {formatMs(ms)}
+      </Animated.Text>
+    </Animated.View>
   );
 }
 
@@ -483,8 +545,9 @@ export function PinView({ pin, onEdit, onDelete, onClose }: { pin: Pin; onEdit: 
           </Pressable>
         </View>
       }>
-      {k ? (
-        // The reading, big number and small unit like the trail page; the guideline line under it
+      {k && named && k.measure === 'none' && !k.guideline ? null : k ? (
+        // The reading, big number and small unit like the trail page; the guideline line under it.
+        // A named thing with nothing to measure ("Bench", "Picnic table") is all title: no empty block under it
         <View style={styles.reading}>
           <Reading pin={pin} kind={k} named={!!named} />
           <GuidelineLine kind={k} mark={mark} />
@@ -533,12 +596,15 @@ export function Checked() {
 }
 
 const FILL = colors.fill; // quiet filled surface for controls in the sheet
+// The recording capsule on the voice tile: as tall as the session's trailhead mic, wide enough for ■ 0:00
+const REC_H = 44;
+const REC_W = 84;
 const PLACEHOLDER = colors.placeholder;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignSelf: 'center', textAlign: 'center' },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 
   // One text system: title 20 semibold, body 15 (secondary for context), captions 13 semibold
   step: { gap: 20 },
@@ -556,10 +622,11 @@ const styles = StyleSheet.create({
   footer: { gap: 4 },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  // Big filled targets (gloves, sun), three across so the map stays in view: no outline until chosen
+  // Big filled targets, three across so the map stays in view; black once chosen, like a chip (seen going Back)
   // Same tile as Show what you saw's (glyph over name, centred, 96 high) so the flow has one tile
-  tile: { flexBasis: '30%', flexGrow: 1, height: 96, paddingHorizontal: 8, gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: FILL, borderWidth: 1.5, borderColor: 'transparent' },
-  tileOn: { borderColor: colors.navy, backgroundColor: colors.white },
+  tile: { flexBasis: '30%', flexGrow: 1, height: 96, paddingHorizontal: 8, gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: FILL },
+  tileOn: { backgroundColor: colors.ink },
+  tileLabelOn: { color: colors.white },
   tileLabelSlot: { height: 38, justifyContent: 'center' },
   tileLabel: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: colors.ink, textAlign: 'center' },
 
@@ -595,15 +662,17 @@ const styles = StyleSheet.create({
 
   capture: { flexDirection: 'row', gap: 10 },
   captureTile: { flex: 1, height: 96, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: FILL },
-  captureTileRec: { backgroundColor: colors.recordingTint },
   captureLabel: { fontSize: 15, fontWeight: '600', color: colors.ink, fontVariant: ['tabular-nums'] },
-  recLabel: { color: colors.recording },
-  // Same footprint as the mic glyph, so the tile doesn't jump when it starts
-  stopDot: { width: 30, height: 30, borderRadius: 15, marginVertical: -2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.recording },
+  // Recording: the red capsule the mic grows into, centred in the grey tile (see RecordingCapsule)
+  recCapsule: { height: REC_H, borderRadius: REC_H / 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden', backgroundColor: colors.recording },
+  recTime: { fontSize: 15, fontWeight: '600', color: colors.white, fontVariant: ['tabular-nums'] },
   thumbs: { gap: 12, paddingTop: 6, paddingRight: 6, paddingLeft: 2 },
   notes: { gap: 8 },
-  noteInput: { minHeight: 84, padding: 14, borderRadius: 16, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', backgroundColor: FILL },
+  // One line, like the Other field, growing as you write (a tall empty box under three tiles read as a fourth
+  // tile). outlineWidth only affects web previews (the browser's focus ring)
+  noteInput: { minHeight: 48, maxHeight: 132, paddingHorizontal: 14, paddingTop: 13.5, paddingBottom: 13.5, borderRadius: 16, fontSize: 15, lineHeight: 21, color: colors.ink, textAlignVertical: 'top', backgroundColor: FILL, outlineWidth: 0, outlineColor: 'transparent' },
   noteText: { fontSize: 15, lineHeight: 21, color: colors.ink },
+  otherInput: { height: 48, paddingHorizontal: 14, borderRadius: 16, fontSize: 15, color: colors.ink, backgroundColor: FILL },
 
   viewActions: { flexDirection: 'row', gap: 10 },
   softFill: { backgroundColor: FILL },

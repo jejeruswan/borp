@@ -6,19 +6,21 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 
 import { Glass } from '@/components/glass';
-import { CheckCircle, House, HouseFill } from '@/components/icons';
+import { House, HouseFill } from '@/components/icons';
+import { Icon } from '@/components/trails/icons';
 import type { Mark } from '@/data/trails';
 import { photoSource, useAccount } from '@/state/account';
 import { colors } from '@/theme';
 
 /* ---------- Guideline mark ---------- */
 
-/** Navy check when it meets the guideline. When it doesn't, the words beside it say how ("Narrower than
- *  36 in"), so there's no warning glyph to decode. */
-export function GuidelineMark({ mark }: { mark: Mark }) {
+/** A navy stroke check when it meets the guideline, drawn like the app's other line icons and sized to
+ *  15pt text (not a filled disc, which read as a badge from somewhere else). When it doesn't, the words
+ *  beside it say how ("Narrower than 36 in"), so there's no warning glyph to decode. */
+export function GuidelineMark({ mark, size = 18 }: { mark: Mark; size?: number }) {
   return mark === 'ok' ? (
-    <View accessible accessibilityLabel="Meets guideline">
-      <CheckCircle color={colors.navy} />
+    <View accessible accessibilityLabel="Passes the guideline">
+      <Icon name="check" size={size} color={colors.navy} strokeWidth={2.4} />
     </View>
   ) : null;
 }

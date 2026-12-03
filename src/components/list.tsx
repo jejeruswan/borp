@@ -4,7 +4,7 @@ import { Pressable, type PressableProps, type StyleProp, StyleSheet, Text, View,
 import { router } from 'expo-router';
 
 import { Icon } from '@/components/trails/icons';
-import { Button } from '@/components/ui';
+import { PillButton } from '@/components/ui';
 import { GUTTER, colors, type } from '@/theme';
 
 /** A hairline across the top of whatever it styles: rows in a list, a bar's edge. */
@@ -21,7 +21,7 @@ type SectionProps = {
   accessibilityHint?: string;
   /** A glyph before a linked title. */
   lead?: ReactNode;
-  /** A link that asks something of you ("Set how you go on trails"): navy and a size up, so it isn't missed. */
+  /** A link that asks something of you ("Check if this trail works for you"): navy and a size up, so it isn't missed. */
   invite?: boolean;
   /** Grey words at the right end of the title, e.g. a count. */
   aside?: string;
@@ -91,11 +91,16 @@ export function Chevron() {
 /* ---------- Empty ---------- */
 
 /** An empty list: one line and the one useful action, never "0 trails". */
+/**
+ * Nothing here yet: one regular line (not bold, so it doesn't compete with the names and headings around it)
+ * and a grey pill to go do it, like Directions on the trail page. Never a full-width black button: that's
+ * the screen's one main action, and an empty list isn't it.
+ */
 export function EmptyState({ title, action = 'Find a trail', onAction = () => router.navigate('/trails'), style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.empty, style]}>
-      <Text style={type.emptyTitle}>{title}</Text>
-      <Button label={action} size="large" onPress={onAction} />
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <PillButton label={action} onPress={onAction} />
     </View>
   );
 }
@@ -105,7 +110,9 @@ const styles = StyleSheet.create({
   headSpread: { alignSelf: 'stretch', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   // A thumb-sized target where the title is big or asks something of you
   headTall: { minHeight: 44, alignItems: 'center' },
-  headInvite: { gap: 6 },
+  // The invite keeps its 44pt target but takes a line's room, like the caption it stands in for, so the
+  // readings under it don't jump when someone sets how they go
+  headInvite: { gap: 6, marginVertical: -11 },
   link: { color: colors.ink },
   invite: { fontSize: 17, color: colors.navy },
   aside: { fontSize: 13, color: colors.tertiary },
@@ -115,5 +122,6 @@ const styles = StyleSheet.create({
   rowPressed: { backgroundColor: colors.fill },
   insetDivider: { position: 'absolute', top: 0, left: GUTTER, right: GUTTER, height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
 
-  empty: { gap: 16 },
+  empty: { gap: 14, alignItems: 'flex-start' },
+  emptyTitle: { fontSize: 17, lineHeight: 22, color: colors.secondary },
 });

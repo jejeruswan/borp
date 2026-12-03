@@ -10,6 +10,9 @@
 //   clickall:Text           tap every match         tapat:x,y    tap a point     type:words   type
 //   wait:ms                 back                    nav:/route   change the URL without reloading
 // Query params don't survive a cold deep link on web: reach those screens by tapping through.
+//
+// Never hangs: each step gives up after 20 s and the whole run after SHOT_TIMEOUT seconds (default 120), exiting
+// with code 2 and the step it was on. (Without these, a stuck page left design passes waiting 15–60 minutes.)
 import { createRequire } from 'module';
 import { existsSync, mkdirSync, readdirSync } from 'fs';
 import { homedir } from 'os';
@@ -32,25 +35,36 @@ function findChrome() {
   }
   return undefined; // let Playwright use its own
 }
+const RUN_LIMIT = Number(process.env.SHOT_TIMEOUT ?? 120) * 1000;
+let current = 'starting the browser';
+const watchdog = setTimeout(() => {
+  console.log(`TIMEOUT after ${RUN_LIMIT / 1000}s while ${current}`);
+  process.exit(2);
+}, RUN_LIMIT);
 const require = createRequire(findPlaywright());
 const { chromium } = require('playwright');
 const OUT = (process.env.SHOTS_DIR ?? '/tmp/borp-shots').replace(/\/?$/, '/');
 mkdirSync(OUT, { recursive: true });
 const base = 'http://localhost:8081';
-const browser = await chromium.launch({ executablePath: findChrome() });
+// A fake microphone (a steady tone), so voice notes can be recorded and shot
+const browser = await chromium.launch({ executablePath: findChrome(), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+await page.context().grantPermissions(['microphone'], { origin: 'http://localhost:8081' });
+page.setDefaultTimeout(20_000);
+page.setDefaultNavigationTimeout(30_000);
 await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#error-toast{display:none!important}'; document.head.appendChild(st); }));
 page.on('pageerror', e => console.log('PAGEERROR', e.message));
 page.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300)); });
 const args = process.argv.slice(2);
 async function asBonnie() {
-  await page.goto(base + '/account/settings', { waitUntil: 'networkidle' });
+  await page.goto(base + '/account/settings', { waitUntil: 'load' });
   await page.getByText('Switch to Bonnie').click();
   await page.waitForTimeout(1200);
   const deny = page.getByText('Don’t Allow');
   if (await deny.count()) { await deny.first().click(); await page.waitForTimeout(500); }
 }
 for (const a of args) {
+  current = `step "${a}"`;
   if (a === 'bonnie') { await asBonnie(); continue; }
   if (a.startsWith('tab:')) { await page.getByRole('tab', { name: a.slice(4) }).click(); await page.waitForTimeout(900); continue; }
   if (a.startsWith('label:')) { await page.getByLabel(a.slice(6), { exact: false }).first().click(); await page.waitForTimeout(900); continue; }
@@ -64,10 +78,11 @@ for (const a of args) {
   if (a.startsWith('nav:')) { await page.evaluate(u => window.history.pushState({}, '', u), a.slice(4)); continue; }
   const [name, rest] = a.split('=');
   const [url, scroll] = rest.split('@');
-  if (url) await page.goto(base + url, { waitUntil: 'networkidle' });
+  if (url) await page.goto(base + url, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
   if (scroll) { await page.mouse.move(200, 400); await page.mouse.wheel(0, Number(scroll)); await page.waitForTimeout(700); }
   await page.screenshot({ path: OUT + name + '.png' });
   console.log('shot', OUT + name + '.png');
 }
 await browser.close();
+clearTimeout(watchdog);

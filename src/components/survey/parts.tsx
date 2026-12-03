@@ -1,7 +1,8 @@
 // Shared pieces for the survey screens — not in Figma yet; styled to match the trail details screen
 // (flat white, 24pt gutter, quiet captions over groups, hairlines not boxes, frosted bottom bar).
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
@@ -58,13 +59,27 @@ export function SurveyScreen({ step, eyebrow, title, subtitle, right, cta, child
 }
 
 /** Three bars across the page, filled up to this step. No "1 of 3": with three bars the count is plain to
- *  see, and the step's name is the title right under it. VoiceOver still reads the count. */
+ *  see, and the step's name is the title right under it. VoiceOver still reads the count. Arriving at a
+ *  later step, its own bar fills left to right while the page fades in (the screen itself doesn't slide), so
+ *  the bar is the one thing that moves. */
 export function StepLabel({ step }: { step: number }) {
   return (
     <View style={styles.bars} accessible accessibilityLabel={`Step ${step} of ${STEPS.length}, ${STEPS[step - 1]}`}>
-      {STEPS.map((s, i) => (
-        <View key={s} style={[styles.bar, i < step && styles.barOn]} />
-      ))}
+      {STEPS.map((s, i) => (i === step - 1 && step > 1 ? <FillingBar key={s} /> : <View key={s} style={[styles.bar, i < step && styles.barOn]} />))}
+    </View>
+  );
+}
+
+function FillingBar() {
+  const reduceMotion = useReducedMotion();
+  const w = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (!reduceMotion) w.set(withDelay(120, withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) })));
+  }, [w, reduceMotion]);
+  const fill = useAnimatedStyle(() => ({ width: `${w.get() * 100}%` }));
+  return (
+    <View style={[styles.bar, styles.barTrack]}>
+      <Animated.View style={[styles.barFill, fill]} />
     </View>
   );
 }
@@ -164,6 +179,8 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', gap: 4, marginBottom: 12 },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.hairline },
   barOn: { backgroundColor: colors.ink },
+  barTrack: { overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 2, backgroundColor: colors.ink },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.fill },

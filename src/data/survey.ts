@@ -11,7 +11,7 @@ export const PRIMER: PrimerCard[] = [
   {
     icon: 'trails',
     title: 'Walk or roll the trail',
-    body: 'Drop a pin wherever something affects access, like a narrow spot, a steep stretch or a fallen tree. Add a photo or a voice note so BORP can see what you saw.',
+    body: 'Drop a pin wherever something affects access, like a narrow spot, a steep stretch or a fallen tree.',
   },
   {
     icon: 'width',
@@ -22,13 +22,13 @@ export const PRIMER: PrimerCard[] = [
       { icon: 'slope', label: 'Grade', value: '5% or less' },
       { icon: 'cross', label: 'Cross slope', value: '5% or less' },
       { icon: 'surface', label: 'Surface', value: 'Firm and stable' },
-      { icon: 'rock', label: 'Obstacles', value: 'Under 2 in high' },
+      { icon: 'rock', label: 'Obstacles', value: '2 in high or less' },
     ],
   },
   {
     icon: 'mic',
     title: 'Talk, don’t type',
-    body: 'Tap the mic to leave a voice note when your hands are busy. Everything saves to your phone, so you don’t need signal. BORP reviews your survey before it appears on Access California.',
+    body: 'Tap the mic to leave a voice note when your hands are busy.',
   },
 ];
 
@@ -212,6 +212,8 @@ export const PIN_KINDS: PinKindInfo[] = [
       { label: 'Packed dirt', mark: 'ok' },
       { label: 'Loose gravel', mark: 'warn' },
       { label: 'Sand or mud', mark: 'warn' },
+      // Anything else (wood chips, grass…): "Other" opens a field and what they type becomes the answer
+      { label: 'Other' },
     ],
     howTo: 'Firm means a wheel doesn’t sink in. Stable means it doesn’t shift when you turn. Press your heel in and twist: if it leaves a dent or moves, it’s loose.',
   },
@@ -221,12 +223,12 @@ export const PIN_KINDS: PinKindInfo[] = [
     label: 'Obstacle',
     hint: 'Fallen tree, rock, step, rut',
     question: 'What’s in the way?',
-    guideline: 'Under 2 in high',
+    guideline: '2 in high or less',
     condition: 'Obstacles',
     measure: 'inches',
     start: 2,
-    meets: v => v < 2,
-    fails: '2 in or higher',
+    meets: v => v <= 2, // trail guideline: 2 in high at most
+    fails: 'Higher than 2 in',
     choiceLabel: 'Obstacle',
     choices: [{ label: 'Fallen tree' }, { label: 'Rock' }, { label: 'Step' }, { label: 'Rut' }, { label: 'Root' }, { label: 'Other' }],
     howTo: 'Measure from the path surface to the top of the obstacle, at its highest point. For a rut, measure how deep it is.',

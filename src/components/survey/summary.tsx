@@ -45,12 +45,19 @@ export function Stats({ items }: { items: Stat[] }) {
 
 /* ---------- Pins ---------- */
 
+/** The bubbles' column (a 32 bubble plus its rim) and where a pin row's words start, so lists that sit beside
+ *  pin rows (a sent survey's trailhead answers) line up with them. */
+export const PIN_COLUMN = 35;
+export const PIN_TEXT_X = PIN_COLUMN + 12;
+
 /** The pin as it looks on the map, small; hollow for a voice pin that still needs details. */
 export function PinBadge({ pin }: { pin: Pin }) {
   return <PinBubble icon={pinIcon(pin.kind)} hollow={!pin.kind} />;
 }
 
-export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean; onPress?: () => void }) {
+/** `divider="inset"` starts the hairline under the words, past the bubble, like iOS lists, the trail page's spots
+ *  and the profile (a sent survey). `true` runs it across, as the session sheet's other lists still do. */
+export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean | 'inset'; onPress?: () => void }) {
   const k = pin.kind ? pinKind(pin.kind) : undefined;
   const mark = pinMark(pin);
   // The photo shows itself at the end of the row; only voice notes need words, and not on a voice pin,
@@ -65,7 +72,8 @@ export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean;
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`Pin ${pin.n}, ${k?.label ?? 'voice pin'}, ${formatPinValue(pin)}${mark === 'warn' ? ', outside the guideline' : ''}${photos}`}
       accessibilityHint={onPress ? 'Opens it on the map' : undefined}
-      style={({ pressed }) => [styles.row, divider && styles.rowDivider, pressed && surveyStyles.pressed]}>
+      style={({ pressed }) => [styles.row, divider === true && styles.rowDivider, pressed && surveyStyles.pressed]}>
+      {divider === 'inset' ? <View style={styles.rowDividerInset} /> : null}
       <PinBadge pin={pin} />
       <View style={styles.flex}>
         <Text style={styles.rowLabel} numberOfLines={1}>
@@ -113,7 +121,7 @@ export function NextSteps({ status, sentAt, reviewedAt, note, thread }: { status
       ? { title: 'BORP asked for a change', detail: reviewedAt ? formatWhen(reviewedAt) : 'See their note', state: 'warn', note }
       : status === 'published'
         ? { title: 'Reviewed by BORP', detail: reviewedAt ? formatWhen(reviewedAt) : 'Approved', state: 'done', note }
-        : { title: 'BORP reviews it', detail: 'Usually within a week. We’ll let you know.', state: status === 'review' ? 'now' : 'next' },
+        : { title: 'BORP reviews it', detail: 'Usually within a week', state: status === 'review' ? 'now' : 'next' },
     status === 'published'
       ? { title: 'On Access California', detail: 'Anyone planning a visit can see it', state: 'done' }
       : { title: 'Published on Access California', detail: 'Once approved, the trail page updates', state: 'next' },
@@ -129,7 +137,7 @@ export function NextSteps({ status, sentAt, reviewedAt, note, thread }: { status
             </View>
             {i < steps.length - 1 ? <View style={[styles.line, s.state === 'done' && styles.lineDone]} /> : null}
           </View>
-          <View style={styles.stepBody}>
+          <View style={[styles.stepBody, i === steps.length - 1 && styles.stepBodyLast]}>
             <Text style={[styles.stepTitle, s.state === 'next' && styles.stepTitleNext]}>{s.title}</Text>
             <Text style={surveyStyles.faint}>{s.detail}</Text>
             {s.note ? (
@@ -156,8 +164,9 @@ const styles = StyleSheet.create({
   statUnit: { fontSize: 15, fontWeight: '500', letterSpacing: 0, color: colors.tertiary },
   statLabel: { fontSize: 13, color: colors.tertiary },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: PIN_TEXT_X - PIN_COLUMN, paddingVertical: 12 },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  rowDividerInset: { position: 'absolute', top: 0, left: PIN_TEXT_X, right: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   rowLabel: { fontSize: 15, fontWeight: '600', color: colors.ink },
   rowMi: { fontWeight: '400', color: colors.tertiary, fontVariant: ['tabular-nums'] },
   rowValue: { fontSize: 15, color: colors.secondary, marginTop: 2 },
@@ -173,6 +182,8 @@ const styles = StyleSheet.create({
   line: { flex: 1, width: 1.5, marginVertical: 3, backgroundColor: colors.hairline },
   lineDone: { backgroundColor: colors.ink },
   stepBody: { flex: 1, gap: 3, paddingBottom: 20 },
+  // The last step ends like a row (no rail under it), so the next section is ~40 of white away, not ~65
+  stepBodyLast: { paddingBottom: 14 },
   stepTitle: { fontSize: 17, fontWeight: '600', color: colors.ink },
   stepTitleNext: { color: colors.tertiary },
   // Message bubble, tail corner top-left toward the step it answers (Messages / Airbnb inbox)

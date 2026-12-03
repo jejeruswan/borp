@@ -102,7 +102,7 @@ export default function AidScreen() {
           {QUESTIONS.map(q => (
             <Question key={q.key} question={q} value={draft[q.key]!} onChange={v => setDraft(d => d && { ...d, [q.key]: v })} />
           ))}
-          {other ? null : <NameQuestion label="Name" value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} />}
+          {other ? null : <NameQuestion label="Name (optional)" value={name} onChangeText={setName} placeholder={aidOf(draft.aid).label} />}
         </Animated.View>
       ) : null}
 
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   stepGlyphOff: { color: colors.tertiary },
   choices: { flexDirection: 'row', gap: 8 },
   // A box is fine here: it is the tap target
-  choice: { flex: 1, minHeight: 76, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.fill },
+  choice: { flex: 1, minHeight: 100, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 20, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.fill },
   choicePressed: { backgroundColor: colors.pressed },
   choiceOn: { backgroundColor: colors.ink },
   slope: { height: 24, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },

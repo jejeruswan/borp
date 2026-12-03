@@ -69,7 +69,7 @@ export const width = (inches: number): Condition => ({
 export const grade = (pct: number): Condition =>
   pct <= 5
     ? { icon: 'slope', label: 'Steepest grade', value: `${pct}%`, mark: 'ok', note: 'Max. 5% any length' }
-    : { icon: 'slope', label: 'Steepest grade', value: `${pct}%`, mark: 'warn', note: 'Allowed up to 200 ft' };
+    : { icon: 'slope', label: 'Steepest grade', value: `${pct}%`, mark: 'warn', note: 'Over 5%' };
 
 export const cross = (pct: number): Condition => ({
   icon: 'cross',

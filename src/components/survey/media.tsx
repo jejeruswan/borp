@@ -3,7 +3,6 @@
 // so they survive until the survey uploads.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Pressable, type PressableProps, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import {
   RecordingPresets,
   getRecordingPermissionsAsync,
@@ -177,16 +176,6 @@ export function StopSquare({ size = 16, color = colors.white }: { size?: number;
   return <View style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: color }} />;
 }
 
-/** Pulsing red dot for "recording". */
-export function RecDot({ size = 9 }: { size?: number }) {
-  const o = useSharedValue(1);
-  useEffect(() => {
-    o.value = withRepeat(withTiming(0.25, { duration: 700 }), -1, true);
-  }, [o]);
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.recording }, style]} />;
-}
-
 /* ---------- Playback ---------- */
 
 /**
@@ -228,7 +217,7 @@ export function VoiceNoteRow({ note, index, onRemove }: { note: VoiceNote; index
           accessibilityRole="button"
           accessibilityLabel={`Delete ${name}`}
           style={({ pressed }) => [styles.noteRemove, pressed && styles.notePressed]}>
-          <XSmall color={colors.stone} />
+          <XSmall color={colors.tertiary} />
         </Pressable>
       ) : null}
     </View>

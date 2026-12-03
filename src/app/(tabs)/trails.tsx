@@ -10,7 +10,7 @@
 // - The status filter applies while searching too, so you can search within "Resurvey due".
 // - No "Suggested" trail: a card that needs a survey says so on its photo, so with Nearest the closest one
 //   already stands out, and moving one card out of order read as a sort bug.
-// - A search that finds nothing offers "Add … as a new trail".
+// - A search that finds nothing says so in one grey line and offers "Add … as a new trail" as a grey pill.
 // The pinned row floats over a soft white fade, no frosted band, so cards dissolve as they pass under.
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -21,18 +21,18 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { Glass } from '@/components/glass';
-import { CaretDown, Plus } from '@/components/icons';
+import { CaretDown } from '@/components/icons';
 import { Icon } from '@/components/trails/icons';
 import { tabBarClearance } from '@/components/trails/parts';
 import { type Anchor, PullDownMenu } from '@/components/trails/pull-down-menu';
 import { LocationReminder } from '@/components/trails/recommendation';
 import { SEARCH_HEIGHT, SearchRow, useDockProgress } from '@/components/trails/search-row';
 import { TrailCard } from '@/components/trails/trail-card';
-import { SearchBar } from '@/components/ui';
+import { PillButton, SearchBar } from '@/components/ui';
 import { STATUS_LABEL, type Trail, type TrailStatus } from '@/data/trails';
 import { type Distance, useLocation } from '@/state/location';
 import { useTrails } from '@/state/trails';
-import { GUTTER, colors, type } from '@/theme';
+import { GUTTER, colors } from '@/theme';
 
 type Filter = 'all' | TrailStatus;
 const FILTERS: { key: Filter; label: string }[] = [
@@ -214,34 +214,16 @@ export default function TrailsScreen() {
           ItemSeparatorComponent={Divider}
           ListHeaderComponent={header}
           ListEmptyComponent={
+            // Like every empty state: one regular grey line, then grey pills, never bold navy links that
+            // outshout the line (DESIGN §7 EmptyState)
             <View style={styles.empty}>
-              <Text style={type.emptyTitle}>{q ? `No ${filtering ? `“${STATUS_LABEL[filter as TrailStatus]}” ` : ''}trails match “${query.trim()}”` : filter !== 'all' ? `No trails are “${STATUS_LABEL[filter]}”` : 'No trails yet'}</Text>
-              {q ? (
-                <View>
-                  {/* Maybe it's just the filter hiding it */}
-                  {filtering ? (
-                    <Pressable onPress={() => setFilter('all')} accessibilityRole="button" style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}>
-                      <Text style={styles.emptyButtonText}>Search all trails</Text>
-                    </Pressable>
-                  ) : null}
-                  {/* Can't find it? This is when people add one, so the + comes back here */}
-                  <Pressable onPress={() => addTrail(query.trim())} accessibilityRole="button" style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}>
-                    <Plus size={18} color={colors.navy} />
-                    <Text style={styles.emptyButtonText} numberOfLines={1}>
-                      Add “{query.trim()}” as a new trail
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <View style={styles.emptyActions}>
-                  <Pressable onPress={() => setFilter('all')} accessibilityRole="button" style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}>
-                    <Text style={styles.emptyButtonText}>Show all trails</Text>
-                  </Pressable>
-                  <Pressable onPress={() => addTrail()} accessibilityRole="button" style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}>
-                    <Text style={styles.emptyButtonText}>Add a new trail</Text>
-                  </Pressable>
-                </View>
-              )}
+              <Text style={styles.emptyTitle}>{q ? `No ${filtering ? `“${STATUS_LABEL[filter as TrailStatus]}” ` : ''}trails match “${query.trim()}”` : filter !== 'all' ? `No trails are “${STATUS_LABEL[filter]}”` : 'No trails yet'}</Text>
+              <View style={styles.emptyActions}>
+                {/* Maybe it's just the filter hiding it */}
+                {!q || filtering ? <PillButton label={q ? 'Search all trails' : 'Show all trails'} onPress={() => setFilter('all')} /> : null}
+                {/* Can't find it? This is when people add one. "Add" says it: no + beside one pill and not the other */}
+                <PillButton label={q ? `Add “${query.trim()}” as a new trail` : 'Add a new trail'} onPress={() => addTrail(q ? query.trim() : undefined)} />
+              </View>
             </View>
           }
           onScroll={e => onScroll(e.nativeEvent.contentOffset.y)}
@@ -365,8 +347,7 @@ const styles = StyleSheet.create({
   gap: { height: 28 },
 
 
-  empty: { paddingTop: 20, gap: 4 },
-  emptyActions: { flexDirection: 'row', gap: 24 },
-  emptyButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48 },
-  emptyButtonText: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.navy },
+  empty: { paddingTop: 20, gap: 14 },
+  emptyTitle: { fontSize: 17, lineHeight: 22, color: colors.secondary },
+  emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

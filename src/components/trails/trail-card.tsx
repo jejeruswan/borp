@@ -3,7 +3,9 @@
 // trails have none, so the ones that need you stand out. Then three short lines: name, where it is and how far
 // away ("14 mi away", so it can't be mistaken for the length), and the trip (length, about how long at your
 // pace, surface: known even before a survey). What a surveyor picks a trail by; the access numbers and the
-// last survey's month wait on the trail page.
+// last survey's month wait on the trail page. Held, the photo darkens a step (like a pressed row's fill, Airbnb's
+// card); the words don't fade.
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { trailPhotos } from '@/data/trail-photos';
@@ -38,6 +40,8 @@ export function TrailCard({ trail, distance, onPress }: Props) {
   const status = trail.isNew ? `New · ${STATUS_LABEL[trail.status]}` : STATUS_LABEL[trail.status];
   const tag = needsSurvey(trail.status) ? status : undefined;
   const time = trailTime(trail, mobility);
+  // Held anywhere (photo or words), the photo darkens like a pressed row; the words stay readable
+  const [pressed, setPressed] = useState(false);
   const away = distance.short === 'Here' ? 'Here' : `${distance.short} away`;
   return (
     <Pressable
@@ -53,9 +57,11 @@ export function TrailCard({ trail, distance, onPress }: Props) {
         else if (action === 'next') pager.go(pager.index + 1);
         else if (action === 'previous') pager.go(pager.index - 1);
       }}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={styles.card}>
       <View>
-        <TrailMedia trail={trail} swap={swap} pager={pager} onPress={onPress} style={styles.media} insetAccessible={false} tag={tag} />
+        <TrailMedia trail={trail} swap={swap} pager={pager} onPress={onPress} style={styles.media} insetAccessible={false} tag={tag} pressed={pressed} onPressChange={setPressed} />
         <PhotoHeart save={save} accessible={false} style={styles.heart} />
       </View>
       <View style={styles.text}>
@@ -75,7 +81,6 @@ export function TrailCard({ trail, distance, onPress }: Props) {
 
 const styles = StyleSheet.create({
   card: { gap: 12 },
-  pressed: { opacity: 0.75 },
   media: { aspectRatio: 1.6, borderRadius: 16 },
   // The hit area's padding puts the heart itself 16pt in from the corner, like the tag and the map, and level with the tag
   heart: { top: 12, right: 6 },

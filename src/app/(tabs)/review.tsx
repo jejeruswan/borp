@@ -1,45 +1,58 @@
 // Review — BORP's tab, only for people with admin access (Bonnie, and whoever she adds). Not in Figma yet;
-// built as the same system as the profile. What's waiting on BORP comes first, oldest first so nobody
-// waits longest:
-//   - Surveys to review: open one to fix it up, message the surveyor, preview and publish
-//   - Same trail, two surveys: merge them before reviewing
-//   - New trails people added: confirm, fix the name, or fold into a trail that's already listed
-//   - Want to volunteer: people asking to volunteer with BORP, approved right from the row
+// built as the same system as the profile. What's waiting on BORP is one list at a time, picked from a row of
+// pills under the title (each with how many are waiting, since the rows themselves are out of sight):
+//   - Submitted: surveys to review, oldest first; the same trail surveyed twice is one row that opens the merge
+//   - New trails: trails people added; confirm, fix the name, or fold into a trail that's already listed
 //   - Sent back: waiting on the surveyor; "New reply" in navy once they've answered
-// Then the lists BORP manages: trails, volunteers, and who has admin access, as Settings' rows: words only
-// (a glyph on each said nothing the word didn't), 17 regular so they don't read as three more names.
-// Nothing waiting → one line, not empty sections. The profile's rhythm: about 40 of white between one
-// section's last row and the next title, hairlines starting under the names.
-import { StyleSheet, Text, View } from 'react-native';
+//   - Volunteer requests: people asking to volunteer with BORP; open one to see how to reach them and decide
+// A pill with nothing in it isn't shown; nothing anywhere → "All caught up". Under the list, the lists BORP
+// manages: trails, volunteers, and who has admin access, as Settings' rows (17 regular, words only).
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 
-import { Group, ProfileAvatar, Row } from '@/components/account/parts';
-import { AdminRow, SurveyQueueRow, Thumb, useNames, useQueue } from '@/components/admin/parts';
+import { Group, Row } from '@/components/account/parts';
+import { AdminRow, PersonRow, SurveyQueueRow, Thumb, useNames, useQueue } from '@/components/admin/parts';
 import { TitleBar } from '@/components/layout';
-import { Section } from '@/components/list';
 import { formatWhen } from '@/components/survey/summary';
 import { tabBarClearance } from '@/components/trails/parts';
 import { TrailSnapshot } from '@/components/trails/trail-image';
-import { PillButton } from '@/components/ui';
 import { useBorp } from '@/state/borp';
 import { useTrails } from '@/state/trails';
-import { GUTTER, colors, layout, type } from '@/theme';
+import { GUTTER, colors, layout, overlay, type } from '@/theme';
+
+type List = 'submitted' | 'newTrails' | 'sentBack' | 'requests';
+const LISTS: { key: List; label: string }[] = [
+  { key: 'submitted', label: 'Submitted' },
+  { key: 'newTrails', label: 'New trails' },
+  { key: 'sentBack', label: 'Sent back' },
+  { key: 'requests', label: 'Volunteer requests' },
+];
 
 export default function ReviewTab() {
   const insets = useSafeAreaInsets();
-  const { isAdmin, setAffiliation } = useBorp();
+  const { isAdmin } = useBorp();
   const { getTrail } = useTrails();
   const { short } = useNames();
   const q = useQueue();
+  const [picked, setPicked] = useState<List>();
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(e => {
     y.set(e.contentOffset.y);
   });
-  const clear = !q.toReview.length && !q.twice.length && !q.newTrails.length && !q.requests.length && !q.sentBack.length;
+
+  const counts: Record<List, number> = {
+    submitted: q.twice.length + q.toReview.length,
+    newTrails: q.newTrails.length,
+    sentBack: q.sentBack.length,
+    requests: q.requests.length,
+  };
+  const shown = LISTS.filter(l => counts[l.key] > 0);
+  // What they picked, unless it's since emptied: then the first list with something in it
+  const list = picked && counts[picked] ? picked : shown[0]?.key;
 
   if (!isAdmin) {
     return (
@@ -61,93 +74,92 @@ export default function ReviewTab() {
           Review
         </Text>
 
-        {clear ? <Text style={styles.clear}>All caught up</Text> : null}
+        {list ? (
+          <View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills} contentContainerStyle={styles.pillsContent} accessibilityRole="tablist">
+              {shown.map(l => {
+                const on = l.key === list;
+                return (
+                  <Pressable
+                    key={l.key}
+                    onPress={() => setPicked(l.key)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${l.label}, ${counts[l.key]}`}
+                    style={({ pressed }) => [styles.pill, pressed && styles.pillPressed, on && styles.pillOn]}>
+                    <Text style={[styles.pillText, on && styles.pillTextOn]}>
+                      {l.label} <Text style={on ? styles.countOn : styles.count}>{counts[l.key]}</Text>
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
-        {q.toReview.length ? (
-          <Section title="Surveys" variant="heading" gap={0}>
-            {q.toReview.map((s, i) => (
-              <SurveyQueueRow key={s.id} sub={s} divider={i > 0} />
-            ))}
-          </Section>
-        ) : null}
+            <View>
+              {list === 'submitted' ? (
+                <>
+                  {/* The same trail surveyed twice is one row: combine them first, then review the one */}
+                  {q.twice.map(({ trailId, subs }, i) => {
+                    const trail = getTrail(trailId);
+                    if (!trail) return null;
+                    const who = subs.map(s => short(s.by));
+                    return (
+                      <AdminRow
+                        key={trailId}
+                        picture={
+                          <Thumb>
+                            <TrailSnapshot trail={trail} variant="thumb" />
+                          </Thumb>
+                        }
+                        title={trail.name}
+                        detail={`${who.join(' · ')} · ${subs.length} surveys`}
+                        onPress={() => router.push({ pathname: '/admin/merge/[trail]', params: { trail: trailId } })}
+                        accessibilityLabel={`${trail.name}, ${subs.length} surveys, by ${who.join(' and ')}. Combine them`}
+                        divider={i > 0}
+                      />
+                    );
+                  })}
+                  {q.toReview.map((s, i) => (
+                    <SurveyQueueRow key={s.id} sub={s} divider={i > 0 || q.twice.length > 0} />
+                  ))}
+                </>
+              ) : null}
 
-        {q.twice.length ? (
-          <Section title="Same trail, two surveys" variant="heading" gap={0}>
-            {q.twice.map(({ trailId, subs }, i) => {
-              const trail = getTrail(trailId);
-              if (!trail) return null;
-              return (
-                <AdminRow
-                  key={trailId}
-                  picture={
-                    <Thumb>
-                      <TrailSnapshot trail={trail} variant="thumb" />
-                    </Thumb>
-                  }
-                  title={trail.name}
-                  detail={subs.map(s => short(s.by)).join(' · ')}
-                  onPress={() => router.push({ pathname: '/admin/merge/[trail]', params: { trail: trailId } })}
-                  accessibilityLabel={`${trail.name}, surveyed by ${subs.map(s => short(s.by)).join(' and ')}. Merge them`}
-                  divider={i > 0}
-                />
-              );
-            })}
-          </Section>
-        ) : null}
+              {list === 'newTrails'
+                ? q.newTrails.map((t, i) => (
+                    <AdminRow
+                      key={t.id}
+                      picture={
+                        <Thumb>
+                          <TrailSnapshot trail={t} variant="thumb" />
+                        </Thumb>
+                      }
+                      title={t.name}
+                      detail={[t.addedBy && `Added by ${short(t.addedBy)}`, t.addedAt && formatWhen(t.addedAt)].filter(Boolean).join(' · ')}
+                      onPress={() => router.push({ pathname: '/admin/trail/[id]', params: { id: t.id } })}
+                      divider={i > 0}
+                    />
+                  ))
+                : null}
 
-        {q.newTrails.length ? (
-          <Section title="New trails" variant="heading" gap={0}>
-            {q.newTrails.map((t, i) => (
-              <AdminRow
-                key={t.id}
-                picture={
-                  <Thumb>
-                    <TrailSnapshot trail={t} variant="thumb" />
-                  </Thumb>
-                }
-                title={t.name}
-                detail={[t.addedBy && `Added by ${short(t.addedBy)}`, t.addedAt && formatWhen(t.addedAt)].filter(Boolean).join(' · ')}
-                onPress={() => router.push({ pathname: '/admin/trail/[id]', params: { id: t.id } })}
-                divider={i > 0}
-              />
-            ))}
-          </Section>
-        ) : null}
+              {list === 'sentBack' ? q.sentBack.map((s, i) => <SurveyQueueRow key={s.id} sub={s} divider={i > 0} />) : null}
 
-        {q.requests.length ? (
-          <Section title="Want to volunteer" variant="heading" gap={0}>
-            {q.requests.map((p, i) => (
-              <AdminRow
-                actions={[{ name: 'approve', label: 'Approve', onPress: () => setAffiliation(p.email, 'borp') }]}
-                key={p.email}
-                picture={<ProfileAvatar user={p} size={56} />}
-                title={p.name}
-                detail={p.request?.note ? `“${p.request.note}”` : `Asked ${formatWhen(p.request!.at)}`}
-                onPress={() => router.push({ pathname: '/admin/volunteer/[id]', params: { id: p.email } })}
-                divider={i > 0}
-                end={
-                  <PillButton
-                    label="Approve"
-                    onPress={() => {
-                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                      setAffiliation(p.email, 'borp');
-                    }}
-                    accessibilityLabel={`Approve ${p.name} as a BORP volunteer`}
-                    style={styles.approve}
-                  />
-                }
-              />
-            ))}
-          </Section>
-        ) : null}
-
-        {q.sentBack.length ? (
-          <Section title="Sent back" variant="heading" gap={0}>
-            {q.sentBack.map((s, i) => (
-              <SurveyQueueRow key={s.id} sub={s} divider={i > 0} />
-            ))}
-          </Section>
-        ) : null}
+              {list === 'requests'
+                ? q.requests.map((p, i) => (
+                    <PersonRow
+                      key={p.email}
+                      person={p}
+                      detail={p.request?.note ? `“${p.request.note}”` : `Asked ${formatWhen(p.request!.at)}`}
+                      onPress={() => router.push({ pathname: '/admin/volunteer/[id]', params: { id: p.email } })}
+                      divider={i > 0}
+                    />
+                  ))
+                : null}
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.clear}>All caught up</Text>
+        )}
 
         {/* What BORP looks after, a page each: Settings' rows */}
         <Group>
@@ -165,10 +177,18 @@ export default function ReviewTab() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   center: { alignItems: 'center', justifyContent: 'center' },
-  // 16 between sections: with the rows' 14 padding and the 44pt titles' slack, about 40 of white between one
-  // section's last row and the next title, as on the profile (36 here read as ~64)
-  content: { paddingHorizontal: GUTTER, gap: 16 },
-  title: { marginBottom: 8 },
-  clear: { ...type.rowDetail, marginTop: -4 },
-  approve: { height: 36, paddingHorizontal: 14, borderRadius: 18 },
+  content: { paddingHorizontal: GUTTER, gap: 24 },
+  title: { marginBottom: -8 },
+  // Full-bleed so the row scrolls to the screen edge, while the first pill lines up with the title
+  pills: { marginHorizontal: -GUTTER, marginBottom: 4 },
+  pillsContent: { paddingHorizontal: GUTTER, gap: 8 },
+  // The chips' look: grey fill, black once chosen
+  pill: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.fill },
+  pillPressed: { backgroundColor: colors.pressed },
+  pillOn: { backgroundColor: colors.ink },
+  pillText: { fontSize: 15, fontWeight: '500', color: colors.ink },
+  pillTextOn: { fontWeight: '600', color: colors.white },
+  count: { fontWeight: '400', color: colors.tertiary, fontVariant: ['tabular-nums'] },
+  countOn: { fontWeight: '400', color: overlay.textOnDark, fontVariant: ['tabular-nums'] },
+  clear: { ...type.rowDetail },
 });

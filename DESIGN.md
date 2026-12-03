@@ -28,6 +28,8 @@ The single biggest difference between "crafted" and "template" here is the amoun
 - **Keep words a first-time user would get lost without** (this goes into usability testing): one-line
   how-tos for first surveys, "No access data yet". Not the step count: Get ready and the trailhead show
   three bars across the page, and with only three steps "1 of 3" was obvious (VoiceOver still reads it).
+  Get ready → At the trailhead fades (no sideways slide: the pages share a frame and the slide read as abrupt)
+  and the new step's bar fills left to right, so the bar is the one thing that moves.
 - **Words that visuals leave out go to the screen reader.** Every icon-only reading or mark carries a full
   `accessibilityLabel` ("Narrowest 42 inches, worth re-checking").
 
@@ -84,8 +86,8 @@ One neutral palette, one accent, nothing else. Tokens live in `src/theme.ts`.
   Use the tokens, not one-off `rgba(0,0,0,…)` values. Secondary stays ≥ 4.5:1 for supporting text.
 - **Don't use too many greys.** Black + the token steps. More tones read muddy.
 - **Keep navy rare, or it turns tacky** (the user's word). On the trail page it's only the status word and
-  the "Over 5%" words. Routes, the grade chart's bars, content icons and inline actions are black (the trailhead's camera and mic too: navy on all eight read loud; Get ready's download ring, done disc and Bring ticks too; the Sent check and its waiting wheel too). The one
-  exception is "Set how you go on trails" before anything's set: it's the thing on the page that needs you. Small changes in weight, size and colour did more for this page than any new element.
+  the "Over 5%" words. Routes, the grade chart's bars, content icons and inline actions are black (the trailhead's camera and mic too: navy on all eight read loud; Get ready's download ring, done disc and Bring ticks too; the Sent screen's waiting wheel too; switches too: an on switch is black like a chosen chip, since being on doesn't need you). The one
+  exception is "Check if this trail works for you" before anything's set: it's the thing on the page that needs you. Small changes in weight, size and colour did more for this page than any new element.
 
 ## 4. Type
 
@@ -108,7 +110,8 @@ One neutral palette, one accent, nothing else. Tokens live in `src/theme.ts`.
   (location + sort share a row).
 - **No title when the content says what the page is** (the Trails list opens on "Search trails").
 - 24pt gutters, 4/8pt spacing; related things close, unrelated things get real space.
-- Pressed rows highlight full-bleed (`#f2f2f2`), not with opacity on text.
+- Pressed rows highlight full-bleed (`#f2f2f2`), not with opacity on text. A pressed trail card darkens its
+  photo a step (`overlay.pressed`) wherever it's held, photo or words; the tag, heart, map and words stay as they are.
 - Primary actions at the bottom in thumb reach, on a frosted bar.
 - **No small print under the bottom button** ("Works offline", "Answer 2 more to continue", "Sent as…").
   The button stands alone; anything it can't say goes in its `accessibilityHint`.
@@ -124,9 +127,10 @@ The user found the old page (length, then gain, then readings, chart, rows, grid
 2. **Can I do it?** The readings compared with **how you go** (Profile → How you go on trails: manual
    wheelchair, power wheelchair, scooter, walker, cane or crutches, stroller, walking, bike, or Other, which they name themselves; each fills in starting limits the person nudges).
    People can keep several (an everyday chair and a power chair for longer trails) and pick the one in use.
-   **The caption is the answer and the link:** "✓ Within limits for your chair ›" or navy ✗ "Outside limits
+   **The caption is the answer and the link** (the unset invite keeps its 44pt target but takes a line's room, so
+   the readings don't jump when someone sets how they go): "✓ Within limits for your chair ›" or navy ✗ "Outside limits
    for your chair ›" (own name: "…for Trail chair"; walking: "…for you"), black, 13 semibold like every caption, opening the How
-   you go list. Not set → a wheelchair glyph + "Set how you go on trails ›", navy 17 semibold so it's noticed
+   you go list. Not set → a wheelchair glyph + "Check if this trail works for you ›", navy 17 semibold so it's noticed. It says what you get, not a chore: "Set how you go on trails" came out of the blue
    (13 black was easy to miss), going straight to adding the first one (no list with just an Add row);
    the words compare with the guideline until then. No button beside it
    (a pull-down was tried and dropped), and no separate verdict line: a headline between caption and numbers,
@@ -139,12 +143,16 @@ The user found the old page (length, then gain, then readings, chart, rows, grid
    who picked "Moderate"); VoiceOver still reads them.
 3. **Where are the tricky parts, how do I get there?** One map section (a box is fine: it *is* the map) framed
    on the route, black route (white casing) from a white trailhead dot with a black ring, a pin per flagged spot; the list under it mirrors the
-   pins (same bubble, small) with dividers inset from the text, like iOS lists. Distance from you + a **Directions** pill → Apple Maps / Google Maps, which
+   pins (same bubble, small) with dividers inset from the text, like iOS lists. Its rows are the page's: 17 semibold
+   name, 15 detail and mile. A row fills only while pressed: the first spot opens selected, and a grey row at rest
+   read as stuck pressed; the lifted pin right above already says which one. Distance from you + a **Directions** pill → Apple Maps / Google Maps, which
    show the drive time from home. No small map inset on this page.
-4. **What's at the start?** Parking, restroom, water, three across, as black 24pt line icons (Airbnb's amenities). Not the sign: that's for surveyors, re-checked in the survey.
+4. **What's at the start?** Parking, restroom, water, three across, as black 24pt line icons (Airbnb's amenities). Each column is centred in its third, the glyph over its words, so the gaps between columns are equal however long the words (left-aligned, they weren't, and the glyphs never quite lined up with the text). 24 from the caption, not 16: the glyphs need the air. Not the sign: that's for surveyors, re-checked in the survey.
 5. **More** — a full-bleed chevron row to "Grade and surface" (chart with the 5% line, surface, obstacles),
    previewing the surface ("Boardwalk, gravel"), not the gain: paved vs gravel decides more than feet climbed,
    in a chair or on foot. No guideline table there: the chart and the "over 2 in" words already carry it.
+   That page keeps this one's system: Grade, Surface and Obstacles each a caption over its answer, 40 apart, no
+   glyph beside the words (a rock glyph beside "None found" didn't say none of what; the caption does).
 
 **One rhythm, one type system.** 40 between sections and 16 from a caption to what it's about, on every
 section (it was 56 between sections and 16, 24 or 32 under captions, so the readings floated away from their
@@ -198,6 +206,7 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   drawn as the survey's Level line (1% ≈ 2°), number small underneath. Tried and rejected: place names
   ("building ramp", "driveway crossing", "grassy bank") and doors for width ("doors let everyone through"). Picking the chair type pre-picks typical answers, so Save works right away.
   No steppers. Nothing set → one row, + "Add yours", straight to the edit page.
+  The slope tiles are 100 tall with 20 above and below, so they don't read dense beside their width. The name's label says "Name (optional)".
   On the edit page every question (and the optional name) is one grey 15 line over what answers it, with no
   glyph beside it: the tiles already draw the slope, and a width or slope glyph alone didn't explain itself.
   The name is a grey filled field like the chips and tiles around it, not an outlined box. On the list, the
@@ -212,13 +221,21 @@ It now works like the trail page (`src/app/(tabs)/account.tsx`):
   told you nothing the words didn't, and some glyphs said two things (Location access and Waiting to send wore
   the same arrow; the surveys clipboard stood for the privacy policy). A row with nothing in it goes ("Offline
   trails · None", "Waiting to send · Nothing"), and its caption goes with the last one; a value one tap away
-  isn't repeated (the email lives in Personal info). Groups sit 24 apart, about 40 of white like the profile.
+  isn't repeated (the email lives in Personal info). No caption over a lone row that says it again ("BORP" over
+  "Volunteer with BORP", "On this phone" over "Offline trails"): the row joins the group it's about, beside the
+  control it follows from (saved trails under the switch that saves them, shown by size, `18 MB`, not `1 · 18 MB`;
+  the count goes to VoiceOver). Groups sit 24 apart, about 40 of white like the profile.
   Where a row does lead with a glyph (BORP's action rows: High priority, Assign a trail), its hairline starts
   under the words (`Group` hands each row its divider), and How you go's list does the same past the check and icon.
 - **A survey you sent:** the three steps (black dots: white check when done, white "!" at the same weight
   when BORP asked for a change, black ring for now; no navy) with BORP's note as a grey message bubble on the step it came with
   (a person talking: the bubble *is* the thing), then the route with your pins and the list mirroring it,
   then trailhead answers as icon + answer (no label column). `2.4 mi · 52 min · 7 pins` under the title.
+  **One list, not two:** the trailhead answers sit in the pin rows' columns (glyph centred under the bubbles,
+  answer where the pin names start, 15 semibold like them, 56 rows) and every hairline starts under the words;
+  a photo or voice note hangs under the answer it's about. The map takes the route's shape (wide for an
+  east–west trail, up to 1.1× the width for a north–south one) rather than a fixed tall frame, and the sections
+  sit about 40 of white apart, like the profile it opens from.
 
 ### BORP's side is the same system
 
@@ -227,11 +244,13 @@ when selected). Nobody else sees it. There's no separate admin app or website: a
 like a Google Doc (Review › Admin access; only the owner adds or removes people), and it appears in that
 person's own app.
 
-- **What's waiting on BORP comes first, oldest first:** surveys to review, the same trail surveyed twice
-  (merge first), new trails people added, people asking to volunteer (Approve on the row), surveys sent back
-  ("New reply" in navy once the surveyor answers). Then three rows: Trails, Volunteers, Admin access, as
-  Settings' rows (17 regular words, no glyph: a route, people and a lock said nothing the words didn't). Nothing
-  waiting → "All caught up", not empty sections. No count beside a section title: every row is right under it.
+- **The Review tab is a menu, one list at a time:** pills under the title, Submitted · New trails · Sent back ·
+  Volunteer requests, each with a grey count (the rows are out of sight, so the count earns its place). An empty
+  pill is hidden; nothing waiting → "All caught up". No section headings (the pill names the list) and plain
+  words: never "Same trail, two surveys" — a trail surveyed twice is one Submitted row ("Maya C. · Daniel O. · 2
+  surveys") that opens the merge. A long scroll of five sections, with volunteers wedged between surveys, read
+  as confusing. Under the list, three rows: Trails, Volunteers, Admin access, as Settings' rows (17 regular
+  words, no glyph: a route, people and a lock said nothing the words didn't).
 - **The profile's rhythm and lists:** about 40 of white between sections, hairlines starting under the names
   past the picture (`AdminRow`, `TrailAdminRow`), so every list on BORP's side reads like the profile's.
 - **Someone with no photo is a grey disc with grey initials** (`ProfileAvatar`: `fill` + `secondary`), a
@@ -253,9 +272,17 @@ person's own app.
   pinned with different readings. Each is two rows, one per surveyor (their photo, what they found, its
   photo); pick one. Everything else is kept, said in one line. Both surveyors are credited and both see it
   published.
-- **Volunteers:** BORP volunteers or everyone, most active first. Approving a request, the BORP volunteer
-  switch, assigning trails, and high priority all live on the person or the trail. Assigned trails show on
+- **Volunteers:** search (name or email), BORP volunteers / Everyone, and a `⇅ Recent activity ⌄` pull-down
+  (whoever sent a survey most recently first, or Name). A request is decided on the person's page, not the row:
+  how to reach them (tap to call or email), their note, Decline + Approve side by side at the bottom; no trails
+  or switch until approved. Then the BORP volunteer switch (also how BORP removes someone who stopped), assigning
+  trails, and high priority live on the person or the trail. Asking to volunteer takes a way to reach you: Email
+  (prefilled) or Phone, one field, required. No ID check for now. Assigned trails show on
   that volunteer's profile as "Trails for you", high priority first in navy (BORP is asking something of them).
+- **A person's page reads like Contacts:** their photo (or grey initials) over the name, then how to reach them
+  as the number or address itself (`(510) 555-0142 ›`, black 17; the format says it's a phone, so no "Phone" label
+  and no truncated value at the row's end), the way they asked to be reached first, the email said once. An add
+  row in a list of pictures ("Assign a trail") puts its + in the pictures' column so its words line up with the names.
 - How BORP thanks or rewards volunteers is BORP's call, so the app promises nothing about it ("Volunteer with
   BORP" says only that BORP volunteers get trails from BORP).
 
@@ -269,7 +296,7 @@ person's own app.
   on scroll), `BottomBar` (the frosted bar for the main action). `SubScreen` and `SurveyScreen` are built from them.
 - **Lists** (`src/components/list.tsx`): `Section` (`variant` caption | heading; `onPress` makes the title a
   link; `invite`, `lead`, `aside`), `ListRow` (full-bleed row with the pressed fill; `divider` inset | full),
-  `Chevron`, `divider` (hairline style), `EmptyState` (one line + one big button).
+  `Chevron`, `divider` (hairline style), `EmptyState` (one regular grey line + a grey `PillButton` like Directions: not bold, so it doesn't compete with names and headings, and never the full-width black button, which is the screen's one main action).
 - **`Field`** is the auth screens' outlined field (from Figma) by default; `variant="filled"` is the grey field
   with no outline, its label a grey 15 line 12 above it, for forms after sign-up (How you go, Personal info), so
   one form doesn't mix outlined and filled boxes. **Something you can't edit isn't a field:** a greyed-out box
@@ -286,7 +313,7 @@ person's own app.
   and ⊿ didn't explain themselves. The readings live on the trail page.
 - **`StatusLabel`** — the status word; navy when it needs a survey, grey when up to date. No glyph. Pass
   `since` to add "· surveyed Mar 2023" in grey (trail page). Cards show the status as a photo pill instead.
-- **`GuidelineMark`** — navy check for meets it; nothing when it doesn't (the verdict words say how).
+- **`GuidelineMark`** — a navy stroke check (the app's line `check`, 18pt) for meets it, never a filled disc; nothing when it doesn't (the verdict words say how).
   **`AttentionMark`** (navy circle "!") is only for a survey BORP sent back: its marker on the profile map.
   Its step in a sent survey uses the black step dot with an `exclaim` glyph instead, so it matches the
   check beside it (the old mark's "!" was visibly heavier). Not beside the "Changes requested" word in lists: the navy word is enough.
@@ -299,7 +326,7 @@ person's own app.
   `progress`: it fills as they get done and its label counts them ("2 of 4 answered") until it unlocks.
 - **Chips** — single choice, black once chosen (`MultiChips` when more than one can be true, e.g. a trail's surfaces). Chips are always
   their natural width, same padding everywhere (never stretched to fill a row). With long labels ("Manual wheelchair"), order the
-  options so each row ends about the same distance from the edge, rather than one short row and one full one. "Other" opens a text field right under the chips. Pass `clearable` so tapping the chosen one clears it. On a
+  options so each row ends about the same distance from the edge, rather than one short row and one full one. "Other" opens a text field right under the chips; what they type becomes the answer everywhere after (a pin named "Picnic table", a surface "Wood chips"), left blank it stays "Other". Obstacle, Something else and Surface all have it. Pass `clearable` so tapping the chosen one clears it. On a
   resurvey pass `previous`: the option the last survey picked is shaded a darker grey (`#dcdcdc`, no ring:
   the black outline read heavy) with a clock-turning-back glyph, so it's never grey alone. No "Last time"
   caption on the chip; instead one line under the step title on a resurvey-due trail ("The last survey's
@@ -321,7 +348,10 @@ person's own app.
 - **Last survey's spots** (survey session) — what the last survey flagged sits on the map where it was, as
   the inverse of your pins: a solid grey circle (`LAST_SURVEY`, #707070) with a white glyph, never navy.
   Selected, it lifts into the same bubble + tail. It leaves once a pin of yours covers it. Its re-check
-  row leads with the same grey disc, so row and map read as one thing; tapping either shows it on the map
+  row leads with the same grey disc (`SpotGlyph`) wherever it's listed: Get ready, so the mark is learnt
+  before the walk; the session's sheet; and the wrap-up, whose map shows the spots still open under your pins,
+  so "Still there / Gone" comes with where it was. Trailhead re-checks aren't spots and keep their line glyph.
+  In the session, row and map read as one thing; tapping either shows it on the map
   (tap again to follow you). Reaching one while recording brings a frosted banner (`Steepest stretch` /
   `Here last survey` / black **Pin it** / ×) that drops a pin with the kind already picked. "What's here?"
   tiles carry no "Re-check" labels: the map already says it.
@@ -337,8 +367,8 @@ person's own app.
   the number is a greyed `0.0%` (the stepper's placeholder grey), not a dash: you see where the number lands.
 - **Measuring a pin** — the question is the title, with its ? beside it for the how-to (no "How to measure"
   link, no kind + pin + distance line under it: the question and the pin's glyph on the map say it). One line
-  under it is the guideline (`Guideline 36 in or wider`) and turns into the verdict as you measure: the navy
-  check joins it when the reading meets it; when it doesn't, navy words replace it ("Narrower than 36 in"),
+  under it is the guideline (`Guideline: 36 in or wider`) and turns into the verdict as you measure: meets it →
+  navy ✓ **Passes** · 36 in or wider (the bar stays readable); when it doesn't, navy words replace it ("Narrower than 36 in"),
   which already carry the guideline. Never a second "Meets it" word pushed to the far edge. No caption that
   repeats the title ("Width" under "How wide is it?"); "Height" stays when it follows the obstacle chips.
   A saved pin opens on what it is ("Rock" over "Obstacle"), `Pin 1 · 0.4 mi in`, the reading big with a small
@@ -347,7 +377,10 @@ person's own app.
   every reading), never a number pushed to one edge of a wide box.
 - **One tile in the pin flow.** What's here? and Show what you saw use the same filled tile: glyph over name,
   centred, 96 high. Names sit in a two-line slot so every glyph in a row lines up whether its name wraps
-  ("Something else") or not. A step that follows another doesn't repeat it in a subtitle ("Narrow spot:
+  ("Something else") or not. A chosen tile is black with a white glyph and name, like a chosen chip (a navy
+  outline on white was the one navy on the step and read as a focused field, not a pick). The step's note is
+  one grey line that grows as you write, not a tall empty box: under three tiles it read as a fourth.
+  A step that follows another doesn't repeat it in a subtitle ("Narrow spot:
   36 in · optional"): the map shows the pin, and a ready Save button says the step is optional.
 - **Voice notes are tap to start, tap to stop** (`TapToRecord`), never press and hold: holding is hard with
   gloves or an unsteady hand, and a slip cut the note short. Recording, the mic turns red with a white stop
@@ -358,9 +391,11 @@ person's own app.
   note can be typed or said (the wrap-up's "Anything else?"), it's one grey field with the mic in its bottom corner, like
   dictation in Messages, and the mic widens into the same capsule there: not a field plus a full-width "Record a voice
   note" pill under it, which stacked two grey boxes and turned pink while recording. Photo, library and voice are three equal tiles in a row
-  on "Show what you saw" (library used to be a navy link under two tiles). A recorded note is a grey capsule
+  on "Show what you saw" (library used to be a navy link under two tiles); recording, the tile stays grey and its
+  mic grows into the same red capsule (`■ 0:04`) the session and trailhead mics turn into (it was a pink tile, then a
+  whole red tile: the largest red in the app; the growing capsule says the tap took with less of it). A recorded note is a grey capsule
   (`VoiceNoteRow`), the chips' fill, like an audio message in Messages: black play disc, the track, the length,
-  × at the end to delete. Anywhere but the × plays it (a big target for gloves). Not an outlined box: it sat
+  a light grey × (`tertiary`) at the end to delete, quieter than the note it removes. Anywhere but the × plays it (a big target for gloves). Not an outlined box: it sat
   under grey chips and grey note fields as the one outline on the step.
 - **Dock** (iOS 26 style) — Home/Profile in one glass pill, centred (in reach of either thumb, the same spot
   on every tab), with a sliding selection and filled icon. On Trails, the navy-tinted glass `+` sits apart at
@@ -405,9 +440,14 @@ person's own app.
   navy glyph and a navy button that pushed the first card halfway down the screen.
 - **The pinned row** floats over a soft white fade (iOS 26 Photos-style scroll edge) that appears once
   content scrolls under it, not a frosted band or a solid bar with a hairline.
-- **Map sheets** (survey session) collapse to just the capture buttons (drag or tap the grabber). Actions
-  that change the map (Drop pin) collapse the sheet first so you see the change, then ask for details.
+- **Map sheets** (survey session) collapse to just the capture buttons (drag or tap the grabber). Drop pin opens "What's here?" at once, in
+  the sheet as it is: collapsing first and then growing back read as the sheet closing. The map keeps the new pin above the sheet.
 - **Lists mirror the map**: anything placed on a map (pins) is also listed in the sheet, tap to open it.
+- **Every pin at once:** the session map follows you, so pins behind you scroll away. A round glass button just
+  above the sheet (right edge, black route glyph) zooms out to the whole trail, you, your pins and the last
+  survey's spots, like Apple Maps' overview; it becomes the location arrow to follow you again. Pins keep their
+  size and may overlap when they're close: that's fine, no clustering or fan-out (the user's call). Dropping a pin
+  goes back to following you.
 - **Sheets breathe.** One text system in the session and pin sheets: title 20 semibold, rows / meta /
   guideline / verdict 15, captions 13 semibold (no 14s). 56pt rows, 32 between groups, 24 inside a step;
   related lines (guideline + last time) sit 4 apart as one group. The user found 48pt rows and 8–16 gaps dense.
@@ -416,7 +456,7 @@ person's own app.
   below the open ones. The list leaves once everything's re-checked.
 - **Finish is always in sight.** While recording, a glass "Finish" pill sits top right (it used to hide behind
   Pause, and the user couldn't find it); it pauses and opens the wrap-up, where nothing is sent until Send.
-  The clock capsule is the pause button (● 12:03 ❚❚, like a timer's Live Activity); paused it reads
+  The clock capsule is the pause button (12:03 ❚❚, like a timer's Live Activity; no pulsing red dot, the ticking time already says it's live, and the dot read as AI-generic); paused it reads
   `Paused · 12:03 ▶` and the same tap resumes. Paused, Drop pin + mic
   turn into Resume + Finish and the top pill steps aside, so Finish is never on screen twice; the end of
   the trail pauses by itself.
@@ -426,10 +466,12 @@ person's own app.
   mile in and had no way back to the question.)
 - **After Send, show what was sent.** No separate thank-you page: testers expected the review there and
   were confused when it came one tap later. The sent screen is the survey itself (the same body as Profile ›
-  a survey) under one line of thanks with its mark: a black check, like the step dots under it (a black rolling
-  wheel while it waits for signal). Step dates are relative ("Today", "Oct 19"), as in the profile's list.
-- **The wrap-up asks only what's open.** Trail name, `1.2 mi · 42 min · 5 pins`, the route map with the pins,
-  then one-tap answers for what the last survey flagged that no pin covered (`Still there · Gone · Didn't
+  a survey) under one line of thanks, "Thanks, Jesslyn!", with no check of its own: the "Sent to BORP" step right
+  under it wears one, and two checks said "sent" twice. While it waits for signal a black rolling wheel leads
+  "Saved on your phone". The review step says only "Usually within a week" (no "We'll let you know": the
+  prototype can't keep that promise yet). Step dates are relative ("Today", "Oct 19"), as in the profile's list.
+- **The wrap-up asks only what's open.** Trail name, `1.2 mi · 42 min · 5 pins`, the route map with the pins
+  (and, grey under them, the last survey's spots no pin covered), then one-tap answers for what the last survey flagged that no pin covered (`Still there · Gone · Didn't
   check`; a missing pin can mean it's fixed), voice pins without details, an optional note. Send fills up as
   the answers come in. No stats row, no repeat of the trailhead answers, no "send anyway?" alert.
 
