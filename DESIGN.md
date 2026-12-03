@@ -249,8 +249,12 @@ person's own app.
   pill is hidden; nothing waiting → "All caught up". No section headings (the pill names the list) and plain
   words: never "Same trail, two surveys" — a trail surveyed twice is one Submitted row ("Maya C. · Daniel O. · 2
   surveys") that opens the merge. A long scroll of five sections, with volunteers wedged between surveys, read
-  as confusing. Under the list, three rows: Trails, Volunteers, Admin access, as Settings' rows (17 regular
-  words, no glyph: a route, people and a lock said nothing the words didn't).
+  as confusing. Under the list, four rows: Surveys, Trails, Volunteers, Admin access, as Settings' rows (17 regular
+  words, no glyph: a route, people and a lock said nothing the words didn't). The pills are the to-do list; the rows
+  are the archive. **Surveys** is every survey ever sent, published ones too, for finding one later: search by trail,
+  park or surveyor, then All · Submitted · Sent back · Published (the admin Trails page's controls), newest first,
+  each row leading with where it stands ("New reply" stands in for "Sent back"). The pills didn't move behind it:
+  they're what needs BORP today, one tap closer, and half of them aren't surveys.
 - **The profile's rhythm and lists:** about 40 of white between sections, hairlines starting under the names
   past the picture (`AdminRow`, `TrailAdminRow`), so every list on BORP's side reads like the profile's.
 - **Someone with no photo is a grey disc with grey initials** (`ProfileAvatar`: `fill` + `secondary`), a

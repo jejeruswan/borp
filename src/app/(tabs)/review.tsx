@@ -6,7 +6,9 @@
 //   - Sent back: waiting on the surveyor; "New reply" in navy once they've answered
 //   - Volunteer requests: people asking to volunteer with BORP; open one to see how to reach them and decide
 // A pill with nothing in it isn't shown; nothing anywhere → "All caught up". Under the list, the lists BORP
-// manages: trails, volunteers, and who has admin access, as Settings' rows (17 regular, words only).
+// manages: every survey (searchable, published ones too), trails, volunteers, and who has admin access, as
+// Settings' rows (17 regular, words only). The pills stay up top rather than moving behind Surveys: they're
+// the to-do list, and half of them aren't surveys (new trails, volunteer requests).
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -163,6 +165,7 @@ export default function ReviewTab() {
 
         {/* What BORP looks after, a page each: Settings' rows */}
         <Group>
+          <Row label="Surveys" onPress={() => router.push('/admin/surveys')} />
           <Row label="Trails" onPress={() => router.push('/admin/trails')} />
           <Row label="Volunteers" onPress={() => router.push('/admin/volunteers')} />
           <Row label="Admin access" onPress={() => router.push('/admin/access')} />

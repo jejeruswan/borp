@@ -14,7 +14,7 @@ import { TrailSnapshot } from '@/components/trails/trail-image';
 import { type Person, shortName } from '@/data/people';
 import { STATUS_LABEL, type Trail } from '@/data/trails';
 import { useBorp } from '@/state/borp';
-import { type Fix, type Submission, fixedOf, useSurvey } from '@/state/survey';
+import { type Fix, type Submission, type SubmissionStatus, fixedOf, useSurvey } from '@/state/survey';
 import { useTrails } from '@/state/trails';
 import { colors, trailColors, type } from '@/theme';
 
@@ -138,9 +138,13 @@ export function AdminRow({ picture, title, detail, accent, onPress, divider, div
 
 export const openReview = (id: string) => router.push({ pathname: '/admin/survey/[id]', params: { id } });
 
+/** Where a survey stands, in the Review tab's words. */
+export const SURVEY_STATUS: Record<Exclude<SubmissionStatus, 'waiting'>, string> = { review: 'Submitted', changes: 'Sent back', published: 'Published' };
+
 /** A survey in BORP's lists: the trail's map, its name, who and when. */
-/** `who` off on a volunteer's own page, where every row would repeat their name. */
-export function SurveyQueueRow({ sub, divider, who = true }: { sub: Submission; divider: boolean; who?: boolean }) {
+/** `who` off on a volunteer's own page, where every row would repeat their name. `status` leads the line with where
+ *  it stands, for lists that mix them (Review › Surveys); the pin count makes room for it. */
+export function SurveyQueueRow({ sub, divider, who = true, status = false }: { sub: Submission; divider: boolean; who?: boolean; status?: boolean }) {
   const trail = useTrails().getTrail(sub.trailId);
   const surveyors = useSurveyors();
   if (!trail) return null;
@@ -155,7 +159,15 @@ export function SurveyQueueRow({ sub, divider, who = true }: { sub: Submission; 
       }
       title={trail.name}
       accent={reply ? 'New reply' : undefined}
-      detail={[who && surveyors(sub), formatWhen(sub.status === 'changes' ? (sub.messages?.at(-1)?.at ?? sub.review?.at ?? sub.sentAt) : sub.sentAt), sub.status !== 'changes' && `${pins} ${pins === 1 ? 'pin' : 'pins'}`].filter(Boolean).join(' · ')}
+      detail={[
+        // "New reply" already says it was sent back
+        status && !reply && sub.status !== 'waiting' && SURVEY_STATUS[sub.status],
+        who && surveyors(sub),
+        formatWhen(sub.status === 'changes' ? (sub.messages?.at(-1)?.at ?? sub.review?.at ?? sub.sentAt) : sub.sentAt),
+        !status && sub.status !== 'changes' && `${pins} ${pins === 1 ? 'pin' : 'pins'}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       onPress={() => openReview(sub.id)}
       divider={divider}
     />
