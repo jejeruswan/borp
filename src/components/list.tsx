@@ -1,6 +1,7 @@
 // Groups and rows, shared by every screen. No boxes: a caption, rows and hairlines (DESIGN.md › Layout).
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { router } from 'expo-router';
 
 import { Icon } from '@/components/trails/icons';
@@ -83,6 +84,34 @@ export function ListRow({ divider: line, dividerIndent = 0, style, children, ...
   );
 }
 
+/** A row you swipe left to show Delete, like Mail: tap Delete (or swipe all the way) to remove it. It runs
+ *  full bleed, so the red reaches the screen's edge, while the row keeps its gutter. Red is the system's
+ *  destructive colour, the one place it appears in a list. */
+export function SwipeToDelete({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
+  return (
+    <ReanimatedSwipeable
+      friction={1.4}
+      rightThreshold={44}
+      overshootRight={false}
+      containerStyle={styles.swipe}
+      childrenContainerStyle={styles.swipeRow}
+      renderRightActions={(_progress, _translation, swipeable) => (
+        <Pressable
+          onPress={() => {
+            swipeable.close();
+            onDelete();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Delete"
+          style={({ pressed }) => [styles.swipeDelete, pressed && styles.pressed]}>
+          <Text style={styles.swipeDeleteText}>Delete</Text>
+        </Pressable>
+      )}>
+      {children}
+    </ReanimatedSwipeable>
+  );
+}
+
 /** The chevron at the end of a row that opens a page. */
 export function Chevron() {
   return <Icon name="next" size={16} color={colors.quaternary} strokeWidth={2} />;
@@ -106,6 +135,10 @@ export function EmptyState({ title, action = 'Find a trail', onAction = () => ro
 }
 
 const styles = StyleSheet.create({
+  swipe: { marginHorizontal: -GUTTER },
+  swipeRow: { paddingHorizontal: GUTTER, backgroundColor: colors.white },
+  swipeDelete: { width: 88, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.error },
+  swipeDeleteText: { fontSize: 15, fontWeight: '600', color: colors.white },
   head: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 },
   headSpread: { alignSelf: 'stretch', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   // A thumb-sized target where the title is big or asks something of you

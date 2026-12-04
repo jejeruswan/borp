@@ -140,6 +140,7 @@ export function PillButton({
   onPress,
   accessibilityLabel,
   compact,
+  solid,
   style,
 }: {
   label: string;
@@ -147,6 +148,8 @@ export function PillButton({
   onPress: () => void;
   accessibilityLabel?: string;
   compact?: boolean;
+  /** Black with white words: a pill that invites you to add something, not a way around. */
+  solid?: boolean;
   style?: ViewStyle;
 }) {
   return (
@@ -155,9 +158,9 @@ export function PillButton({
       hitSlop={compact ? 10 : 4}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.pill, compact && styles.pillCompact, pressed && styles.pillPressed, style]}>
+      style={({ pressed }) => [styles.pill, compact && styles.pillCompact, solid && styles.pillSolid, pressed && (solid ? styles.pillSolidPressed : styles.pillPressed), style]}>
       {icon}
-      <Text style={styles.pillText}>{label}</Text>
+      <Text style={[styles.pillText, solid && styles.pillTextSolid]}>{label}</Text>
     </Pressable>
   );
 }
@@ -322,6 +325,9 @@ const styles = StyleSheet.create({
   pillCompact: { height: 36, paddingHorizontal: 14, borderRadius: 18 },
   pillPressed: { backgroundColor: colors.pressed },
   pillText: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  pillSolid: { backgroundColor: colors.ink },
+  pillSolidPressed: { backgroundColor: colors.ink, opacity: 0.8 },
+  pillTextSolid: { color: colors.white },
   buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.9 },
   input: {
     height: layout.fieldHeight,

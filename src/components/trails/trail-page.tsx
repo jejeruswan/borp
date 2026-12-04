@@ -133,7 +133,7 @@ function TitleBlock({ trail }: { trail: Trail }) {
   const { mobility } = useAccount();
   return (
     <View style={styles.title}>
-      <StatusLabel status={trail.status} isNew={trail.isNew} since={trail.last} />
+      <StatusLabel status={trail.status} since={trail.last} />
       <Text style={[type.title, styles.name]} accessibilityRole="header">
         {trail.name}
       </Text>

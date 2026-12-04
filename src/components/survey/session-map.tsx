@@ -157,7 +157,9 @@ export function SessionMap({ trailId, bottom, you, trace, pins, activeId, overvi
   const view = { tx, ty, sc };
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    // Its own layer (never flattened away, zIndex 0), so the pins' zIndex only orders them among themselves:
+    // flattened, a pin rode over the sheet and the top bar as you walked
+    <View style={[StyleSheet.absoluteFill, styles.layer]} collapsable={false}>
       <Animated.View style={[styles.mapLayer, { width: w, height: h }, pan]}>
         <Image source={map.image} style={{ width: w, height: h }} accessibilityIgnoresInvertColors />
         {/* The walked part, solid over the faint route */}
@@ -425,6 +427,7 @@ export function spotIcon(key: string, fallback: IconName): IconName {
 }
 
 const styles = StyleSheet.create({
+  layer: { zIndex: 0 },
   mapLayer: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
   placed: { position: 'absolute', left: 0, top: 0, width: BOX_W, height: BOX_H },
   spotGlyph: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lastSurvey },

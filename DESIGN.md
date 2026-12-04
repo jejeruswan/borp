@@ -250,7 +250,7 @@ person's own app.
   with their full lists, then a Surveys row under them that opened the same surveys again, which read as confusing.
   The preview leads with what needs BORP (a trail surveyed twice is one row, "Maya C. · Daniel O. · 2 surveys",
   that opens the merge; then Submitted, oldest first; then "New reply"), and the most recent fill the rest, each
-  row leading with where it stands. Trails previews trails people added ("New · Added by Jordan L."), Volunteers
+  row leading with where it stands. Trails previews trails people added ("Added by Jordan L. · Nov 2"), Volunteers
   the people asking ("Wants to volunteer · …"). A heading with nothing waiting under it is still the way in.
   **Surveys** is every survey ever sent, published ones too: search by trail, park or surveyor, then All ·
   Submitted · Sent back · Published (the admin Trails page's controls), newest first.
@@ -308,8 +308,8 @@ person's own app.
 - **`Button`** has `variant` (primary | soft) and `size` (regular | large: the 56pt bottom and capture button).
   A one-off copy of any of these in a screen is a bug: it drifts, and the Figma export can't connect it.
 - **`TrailCard` / `TrailMedia`** — photo with route-map inset (tap to swap), a bare save heart top-right (white
-  outline, see-through dark fill, drop shadow, red once saved, no circle behind it, like Airbnb), the status as a white pill top-left (dark text, soft shadow: `Resurvey due`, `Not surveyed`, `New · Not
-  surveyed`) only when the trail needs a survey, then three short lines like an Airbnb card: name,
+  outline, see-through dark fill, drop shadow, red once saved, no circle behind it, like Airbnb), the status as a white pill top-left (dark text, soft shadow: `Resurvey due`, `Not surveyed`; no
+  "New ·" in front of a trail someone just added, "Not surveyed" says it) only when the trail needs a survey, then three short lines like an Airbnb card: name,
   `park · 14 mi away`, `1.2 mi · 40 min · Boardwalk` (length, about how long at your How you go pace, surface:
   known even before a survey). "away" keeps the two distances apart; the user found two bare "mi" confusing. The last
   survey's month waits on the trail page. **No access readings on the card** (no `42 in · 7.2%`, no "No access data yet"): icons like ⟷
@@ -443,9 +443,14 @@ person's own app.
   navy glyph and a navy button that pushed the first card halfway down the screen.
 - **The pinned row** floats over a soft white fade (iOS 26 Photos-style scroll edge) that appears once
   content scrolls under it, not a frosted band or a solid bar with a hairline.
-- **Map sheets** (survey session) collapse to just the capture buttons (drag or tap the grabber). Drop pin opens "What's here?" at once, in
+- **Map sheets** (survey session) don't drag, so they have no grabber (a grabber promises a drag): the sheet sizes
+  itself to what's in it, its top 24 of white. Drop pin opens "What's here?" at once, in
   the sheet as it is: collapsing first and then growing back read as the sheet closing. The map keeps the new pin above the sheet.
-- **Lists mirror the map**: anything placed on a map (pins) is also listed in the sheet, tap to open it.
+- **Lists mirror the map**: anything placed on a map (pins) is also listed in the sheet, tap to open it, swipe
+  it left for Delete like Mail (red, the system's destructive colour, the one place red appears in a list; Undo
+  in the banner). No reordering: pins are in the order you dropped them, which is their order along the trail.
+- **The map draws under the sheet and the top bar,** never over them: its pin layer is its own view (zIndex 0,
+  not flattened), so a pin's zIndex only orders it among the pins.
 - **Every pin at once:** the session map follows you, so pins behind you scroll away. A round glass button just
   above the sheet (right edge, black route glyph) zooms out to the whole trail, you, your pins and the last
   survey's spots, like Apple Maps' overview; it becomes the location arrow to follow you again. Pins keep their
@@ -473,10 +478,12 @@ person's own app.
   under it wears one, and two checks said "sent" twice. While it waits for signal a black rolling wheel leads
   "Saved on your phone". The review step says only "Usually within a week" (no "We'll let you know": the
   prototype can't keep that promise yet). Step dates are relative ("Today", "Oct 19"), as in the profile's list.
-- **The wrap-up asks only what's open.** Trail name, `1.2 mi · 42 min · 5 pins`, the route map with the pins
-  (and, grey under them, the last survey's spots no pin covered), then one-tap answers for what the last survey flagged that no pin covered (`Still there · Gone · Didn't
-  check`; a missing pin can mean it's fixed), voice pins without details, an optional note. Send fills up as
-  the answers come in. No stats row, no repeat of the trailhead answers, no "send anyway?" alert.
+- **The wrap-up is everything you're sending, on one page,** to look over before BORP sees it. Trail name,
+  `1.2 mi · 42 min · 5 pins`, the route map with the pins (and, grey under them, the last survey's spots no pin
+  covered), then every pin (tap to fix it on the map, swipe left to delete; voice pins say "Needs details"),
+  one-tap answers for what the last survey flagged that no pin covered (`Still there · Gone · Didn't check`; a
+  missing pin can mean it's fixed), the trailhead answers as the sent survey lists them (the heading opens them
+  to change), and an optional note. Send fills up as the answers come in. No stats row, no "send anyway?" alert.
 
 ## 8. Motion and feedback
 
@@ -497,7 +504,10 @@ person's own app.
 
 - Tap targets ≥ 48pt; main capture actions ≥ 56pt.
 - Nested buttons are unreachable in VoiceOver: offer them as `accessibilityActions` on the parent.
-- Sheets are swipeable but keep a "Cancel"/close button for VoiceOver.
+- Sheets are swipeable but keep a close button for VoiceOver: the round × top right, with the title 72 from the
+  sheet's top (Add a trail and Trails near… alike, both with the system's corner radius).
+- An empty state's pill that invites you to add something ("Add “…” as a new trail") is black; one that's a way
+  around ("Search all trails") stays grey.
 
 ## 10. Offline and trust
 

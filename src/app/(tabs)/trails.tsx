@@ -10,7 +10,7 @@
 // - The status filter applies while searching too, so you can search within "Resurvey due".
 // - No "Suggested" trail: a card that needs a survey says so on its photo, so with Nearest the closest one
 //   already stands out, and moving one card out of order read as a sort bug.
-// - A search that finds nothing says so in one grey line and offers "Add … as a new trail" as a grey pill.
+// - A search that finds nothing says so in one grey line and offers "Add … as a new trail" as a black pill.
 // The pinned row floats over a soft white fade, no frosted band, so cards dissolve as they pass under.
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -214,15 +214,15 @@ export default function TrailsScreen() {
           ItemSeparatorComponent={Divider}
           ListHeaderComponent={header}
           ListEmptyComponent={
-            // Like every empty state: one regular grey line, then grey pills, never bold navy links that
+            // Like every empty state: one regular grey line, then pills (grey, and black for adding one), never bold navy links that
             // outshout the line (DESIGN §7 EmptyState)
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>{q ? `No ${filtering ? `“${STATUS_LABEL[filter as TrailStatus]}” ` : ''}trails match “${query.trim()}”` : filter !== 'all' ? `No trails are “${STATUS_LABEL[filter]}”` : 'No trails yet'}</Text>
               <View style={styles.emptyActions}>
                 {/* Maybe it's just the filter hiding it */}
                 {!q || filtering ? <PillButton label={q ? 'Search all trails' : 'Show all trails'} onPress={() => setFilter('all')} /> : null}
-                {/* Can't find it? This is when people add one. "Add" says it: no + beside one pill and not the other */}
-                <PillButton label={q ? `Add “${query.trim()}” as a new trail` : 'Add a new trail'} onPress={() => addTrail(q ? query.trim() : undefined)} />
+                {/* Can't find it? This is when people add one, so it's the black pill: the invite, not a way around */}
+                <PillButton solid label={q ? `Add “${query.trim()}” as a new trail` : 'Add a new trail'} onPress={() => addTrail(q ? query.trim() : undefined)} />
               </View>
             </View>
           }

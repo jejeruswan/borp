@@ -2,7 +2,9 @@
 // screen and a survey opened from the profile. Not in Figma yet; styled like the trail details screen.
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 
+import { SwipeToDelete } from '@/components/list';
 import { Icon } from '@/components/trails/icons';
 import { formatPinValue, pinIcon, pinKind, pinMark } from '@/data/survey';
 import type { Pin, SubmissionStatus } from '@/state/survey';
@@ -57,7 +59,9 @@ export function PinBadge({ pin }: { pin: Pin }) {
 
 /** `divider="inset"` starts the hairline under the words, past the bubble, like iOS lists, the trail page's spots
  *  and the profile (a sent survey). `true` runs it across, as the session sheet's other lists still do. */
-export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean | 'inset'; onPress?: () => void }) {
+/** `onDelete`: swipe the row left for Delete, like Mail (VoiceOver gets it as an action). The pins stay in the
+ *  order you dropped them, which is the order along the trail, so there's no reordering. */
+export function PinRow({ pin, divider, onPress, onDelete }: { pin: Pin; divider?: boolean | 'inset'; onPress?: () => void; onDelete?: () => void }) {
   const k = pin.kind ? pinKind(pin.kind) : undefined;
   const mark = pinMark(pin);
   // The photo shows itself at the end of the row; only voice notes need words, and not on a voice pin,
@@ -65,11 +69,15 @@ export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean 
   const photo = pin.photos[0];
   const photos = pin.photos.length ? `, ${pin.photos.length} photo${pin.photos.length > 1 ? 's' : ''}` : '';
   const media = k && pin.voice.length ? `${pin.voice.length} voice` : '';
-  return (
-    <Pressable
+  // In a swipeable row, gesture handler's own Pressable, so a swipe never counts as a tap
+  const Press = onDelete ? GesturePressable : Pressable;
+  const row = (
+    <Press
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityActions={onDelete ? [{ name: 'delete', label: 'Delete' }] : undefined}
+      onAccessibilityAction={e => e.nativeEvent.actionName === 'delete' && onDelete?.()}
       accessibilityLabel={`Pin ${pin.n}, ${k?.label ?? 'voice pin'}, ${formatPinValue(pin)}${mark === 'warn' ? ', outside the guideline' : ''}${photos}`}
       accessibilityHint={onPress ? 'Opens it on the map' : undefined}
       style={({ pressed }) => [styles.row, divider === true && styles.rowDivider, pressed && surveyStyles.pressed]}>
@@ -89,8 +97,9 @@ export function PinRow({ pin, divider, onPress }: { pin: Pin; divider?: boolean 
       </View>
       {photo !== undefined ? <Image source={typeof photo === 'string' ? { uri: photo } : photo} style={styles.rowPhoto} accessibilityIgnoresInvertColors /> : null}
       {onPress ? <Icon name="next" size={16} color={colors.quaternary} strokeWidth={2} /> : null}
-    </Pressable>
+    </Press>
   );
+  return onDelete ? <SwipeToDelete onDelete={onDelete}>{row}</SwipeToDelete> : row;
 }
 
 /* ---------- Submission status ---------- */

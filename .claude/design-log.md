@@ -59,6 +59,7 @@ is committed by the agent: review the diff and commit what you like.
 
 ## Done
 
+- The designer's session and trays round (2026-12-03, main session): swipe a pin row to delete (no reordering), no grabber on the session sheet (it doesn't drag), pins no longer drawn over the sheet, the wrap-up shows everything (all pins + trailhead answers), Trails near… framed like Add a trail, black "Add … as a new trail" pill, no "New ·" before "Not surveyed".
 - Dropping a pin: Measure and PinView (2026-11-24). Kind tiles and Evidence queued for a second look.
 - Dropping a pin, second look: What's here? tiles, stepper, Show what you saw (2026-11-24).
 - Survey session: the banners over the map (toast, Pin it, tip, End of the trail) (2026-11-24).

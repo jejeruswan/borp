@@ -1,11 +1,13 @@
 // Wrap-up — not in Figma yet. Opened from Finish on the paused session (Pause → Finish, like a workout).
-// Only what needs you, not everything you did: the trail with your pins on the map (tap one to fix it),
-// a one-tap answer for each thing the last survey flagged that no pin re-checked ("Still there", "Gone",
-// "Didn't check": a missing pin can mean it's fixed, so ask; each sits on the map as the session's grey
-// spot, under your pins, and its row leads with the same grey disc, so you see where it was), voice pins still without details, and an
-// optional note. Send fills up as the answers come in. Trailhead answers aren't repeated here; they were
-// given minutes ago. The note is one field with the mic in its corner (no second voice-note button under it).
-// Back returns to the paused session.
+// Everything you're about to send, on one page, so you can look it over before BORP sees it:
+//   - the trail with your pins on the map, and every pin listed under it in the order you dropped them (tap
+//     one to fix it on the map, swipe it left to delete it; a voice pin says "Needs details" in navy)
+//   - a one-tap answer for each thing the last survey flagged that no pin re-checked ("Still there", "Gone",
+//     "Didn't check": a missing pin can mean it's fixed, so ask; each sits on the map as the session's grey
+//     spot, under your pins, and its row leads with the same grey disc, so you see where it was)
+//   - the four trailhead answers, as the sent survey shows them; the heading opens them to change
+//   - an optional note: one field with the mic in its corner (no second voice-note button under it).
+// Send fills up as the answers come in. Back returns to the paused session.
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
@@ -16,6 +18,7 @@ import { Section, divider } from '@/components/list';
 import { StopSquare, TapToRecord, VoiceNoteRow } from '@/components/survey/media';
 import { Chips, SurveyScreen } from '@/components/survey/parts';
 import { RouteOverview, SpotGlyph, routePoint, sessionMap, spotIcon, walkPosition } from '@/components/survey/session-map';
+import { TrailheadList } from '@/components/survey/submission-body';
 import { PinRow } from '@/components/survey/summary';
 import { problemSpots } from '@/components/trails/access';
 import { Icon } from '@/components/trails/icons';
@@ -37,7 +40,7 @@ function formatDuration(ms: number) {
 export default function WrapUpScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const trail = useTrails().getTrail(id);
-  const { session: live, answerRecheck, setFocusPin, submit } = useSurvey();
+  const { session: live, answerRecheck, setFocusPin, submit, removePin } = useSurvey();
   const { width: screenW } = useWindowDimensions();
   // Keep showing the survey while this screen is replaced by Sent (the session is gone by then)
   const [kept, setKept] = useState<Session | null>(live);
@@ -57,7 +60,6 @@ export default function WrapUpScreen() {
   const map = sessionMap(trail.id);
   const walk = walkPosition(elapsed, map.route, map.aspect);
   const miles = walk.progress * trail.miles;
-  const unfinished = pins.filter(p => !p.kind);
   // Re-check items no pin covered: each gets a one-tap answer
   const open = recheckCoverage(trail, pins, session.trailhead).filter(r => !r.done);
   const answered = open.filter(r => session.recheck[r.key]).length;
@@ -110,6 +112,17 @@ export default function WrapUpScreen() {
           onPinPress={openPin}
         />
 
+      {/* Every pin, as the map numbers them */}
+      {pins.length ? (
+        <Section title="Your pins" gap={4}>
+          <View>
+            {pins.map((p, i) => (
+              <PinRow key={p.id} pin={p} divider={i > 0} onPress={() => openPin(p.id)} onDelete={() => removePin(p.id)} />
+            ))}
+          </View>
+        </Section>
+      ) : null}
+
       {/* What the last survey flagged and no pin covered. The answers say it: no "not re-checked" list */}
       {open.length ? (
         <Section title="From last time">
@@ -132,16 +145,14 @@ export default function WrapUpScreen() {
         </Section>
       ) : null}
 
-      {/* Voice pins say "Needs details" in navy on their own row; tapping one opens it on the map */}
-      {unfinished.length ? (
-        <Section title="Voice pins">
-          <View>
-            {unfinished.map((p, i) => (
-              <PinRow key={p.id} pin={p} divider={i > 0} onPress={() => openPin(p.id)} />
-            ))}
-          </View>
-        </Section>
-      ) : null}
+      {/* What you answered at the start; the heading opens them to change */}
+      <Section
+        title="At the trailhead"
+        gap={4}
+        onPress={() => router.push({ pathname: '/survey/[id]/trailhead-edit', params: { id } })}
+        accessibilityHint="Change an answer">
+        <TrailheadList answers={session.trailhead} media={session.trailheadMedia} />
+      </Section>
 
       {/* One field: type, or tap the mic in its corner (like dictation in Messages). Recording, the mic
           widens into the red capsule with the live time, as in the session and at the trailhead */}

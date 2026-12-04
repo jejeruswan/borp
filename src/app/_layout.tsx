@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -13,7 +14,9 @@ import { colors } from '@/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // Gesture handler's root: swiping a pin row to delete it
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SignUpProvider>
       <AccountProvider>
         <BorpProvider>
@@ -23,10 +26,11 @@ export default function RootLayout() {
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
                   <Stack.Screen name="index" options={{ contentStyle: { backgroundColor: colors.navy } }} />
                   <Stack.Screen name="add-trail" options={{ presentation: 'modal' }} />
-                  {/* A sheet you can swipe away; opens full height because search is focused with the keyboard up */}
+                  {/* A sheet you can swipe away; opens full height because search is focused with the keyboard up. The
+                      system's corner radius, so it's as round as Add a trail's sheet */}
                   <Stack.Screen
                     name="location"
-                    options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true, sheetCornerRadius: 20 }}
+                    options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }}
                   />
                   {/* Fake system location alert, over whatever screen asked */}
                   <Stack.Screen
@@ -56,5 +60,6 @@ export default function RootLayout() {
         </BorpProvider>
       </AccountProvider>
     </SignUpProvider>
+    </GestureHandlerRootView>
   );
 }

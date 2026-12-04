@@ -1,7 +1,7 @@
 // On the trail (step 3 of 3) — not in Figma yet. The survey session: full-screen map with you walking
 // the trail, a recording timer, and a bottom sheet with what to re-check, the pins so far (also as a
-// list) and the Drop pin / voice buttons. The sheet collapses to just those buttons (drag or tap the
-// grabber) for when you only want to drop pins. Dropping a pin goes straight to "What's here?" in the same
+// list) and the Drop pin / voice buttons. The sheet doesn't drag (no grabber): it sizes itself to what's in
+// it. Swipe a pin row left to delete it (with Undo). Dropping a pin goes straight to "What's here?" in the same
 // sheet (src/components/survey/pin-sheet.tsx), no collapse first: the map keeps the new pin above it. Tapping the mic records a quick voice pin to fill in later (tap again to drop it);
 // while it records, the mic is a red capsule with a stop square and the note's time, nothing else.
 // What the last survey flagged sits on the map as grey spots (never navy, never your white pins): tap a
@@ -19,7 +19,7 @@
 // trail name opens the four answers over the map to change, without leaving the survey; the clock keeps
 // whatever state it was in.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, LinearTransition, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -63,8 +63,6 @@ export default function SessionScreen() {
   const [coach, setCoach] = useState(true);
   const [toast, setToast] = useState<Toast | null>(null);
   const [voicePin, setVoicePin] = useState({ recording: false, ms: 0 });
-  // Full sheet (trail, re-check, pins) or just the capture buttons
-  const [expanded, setExpanded] = useState(true);
   // The map zoomed out to the whole trail and every pin, or following you
   const [overview, setOverview] = useState(false);
   // The overview button rides just above the sheet, gliding with it as it resizes
@@ -73,23 +71,6 @@ export default function SessionScreen() {
     sheetTop.set(reduceMotion ? sheetHeight + keyboard : withSpring(sheetHeight + keyboard, spring.glide));
   }, [sheetHeight, keyboard, sheetTop, reduceMotion]);
   const aboveSheet = useAnimatedStyle(() => ({ bottom: sheetTop.get() + 12 }));
-
-  // Drag the grabber down to collapse, up to expand; a tap toggles
-  const handlePan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6,
-        onPanResponderRelease: (_, g) => {
-          if (g.dy > 24) setExpanded(false);
-          else if (g.dy < -24) setExpanded(true);
-          else if (Math.abs(g.dy) < 8) setExpanded(e => !e);
-          else return;
-          Haptics.selectionAsync();
-        },
-      }),
-    [],
-  );
 
   // The pin being dropped or edited lives here until it's saved
   const [step, setStep] = useState<SheetStep | null>(null);
@@ -439,23 +420,6 @@ export default function SessionScreen() {
         layout={reduceMotion ? undefined : LinearTransition.springify(spring.glide.duration).dampingRatio(spring.glide.dampingRatio)}
         style={[styles.sheet, { bottom: keyboard, paddingBottom: keyboard ? 12 : Math.max(insets.bottom, 16) }]}
         onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}>
-        {step ? (
-          <View style={styles.handle}>
-            <View style={styles.grabber} />
-          </View>
-        ) : (
-          <View
-            {...handlePan.panHandlers}
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Hide survey details' : 'Show survey details'}
-            accessibilityState={{ expanded }}
-            accessibilityActions={[{ name: 'activate' }]}
-            onAccessibilityAction={() => setExpanded(e => !e)}
-            style={styles.handle}>
-            <View style={styles.grabber} />
-          </View>
-        )}
         <Animated.View key={step ?? 'home'} entering={FadeIn.duration(180)} style={styles.sheetBody}>
 
         {draft && step === 'kind' ? (
@@ -476,8 +440,7 @@ export default function SessionScreen() {
           <PinView pin={draft} onEdit={() => setStep(draft.kind ? 'measure' : 'kind')} onDelete={() => remove(draft)} onClose={closeSheet} />
         ) : (
           <>
-            {expanded ? (
-              <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={styles.sheetBody}>
+            <View style={styles.sheetBody}>
                 {/* Where you are on it says the progress; the pin count is the pin list itself */}
                 <View style={styles.sheetHead}>
                   <Text style={styles.trailName} numberOfLines={1}>
@@ -555,19 +518,18 @@ export default function SessionScreen() {
                       </Animated.View>
                     ) : null}
   
-                    {/* The same pins as on the map, newest first; tapping one opens it there */}
+                    {/* The same pins as on the map, newest first; tapping one opens it there, swiping left deletes it */}
                     {pins.length ? (
                       <View>
                         <Text style={[type.caption, styles.caption]}>Pins</Text>
                         {[...pins].reverse().map((p, i) => (
-                          <PinRow key={p.id} pin={p} divider={i > 0} onPress={() => openPin(p.id)} />
+                          <PinRow key={p.id} pin={p} divider={i > 0} onPress={() => openPin(p.id)} onDelete={() => remove(p)} />
                         ))}
                       </View>
                     ) : null}
                   </ScrollView>
                 ) : null}
-              </Animated.View>
-            ) : null}
+            </View>
 
             {/* Recording: capture. Paused: carry on or finish, the two things a pause is for */}
             {running ? (
@@ -640,6 +602,8 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: GUTTER,
     gap: 12,
+    paddingTop: 24, // no grabber: the sheet doesn't drag
+    zIndex: 1, // always over the map's pins
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
@@ -647,9 +611,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 }, // a sheet casts upward
     elevation: 8,
   },
-  // Full-width drag/tap target around the grabber
-  handle: { height: 24, marginHorizontal: -GUTTER, alignItems: 'center', justifyContent: 'center' },
-  grabber: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.quaternary },
   // One text system: trail name 20 semibold, rows and meta 15, captions 13 semibold
   sheetBody: { gap: 24 },
   sheetHead: { gap: 4 },

@@ -107,7 +107,7 @@ export default function ReviewTab() {
                 </Thumb>
               }
               title={t.name}
-              detail={['New', t.addedBy && `Added by ${short(t.addedBy)}`, t.addedAt && formatWhen(t.addedAt)].filter(Boolean).join(' · ')}
+              detail={[t.addedBy && `Added by ${short(t.addedBy)}`, t.addedAt && formatWhen(t.addedAt)].filter(Boolean).join(' · ')}
               onPress={() => router.push({ pathname: '/admin/trail/[id]', params: { id: t.id } })}
               divider={i > 0}
             />

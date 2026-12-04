@@ -1,14 +1,17 @@
 // Location picker — not in Figma yet; styled to match the Trails list. Opens as a sheet from the
 // "Near …" control under the trail search. Distances and "Nearest" sorting are measured from what you pick.
 // Icons only mark actions (use my location, look up an address); places are plain text rows. Actions are black
-// like every inline action (DESIGN §3); navy is kept for the check on the place in use and Cancel.
+// like every inline action (DESIGN §3); navy is kept for the check on the place in use. Framed like Add a
+// trail's sheet: the same system corner radius, the round × in the top corner and the title 72 from the top.
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { type NativeStackNavigationProp, router, useNavigation } from 'expo-router';
 
+import { Close } from '@/components/icons';
 import { ListRow, Section } from '@/components/list';
 import { Icon, LocateOff } from '@/components/trails/icons';
+import { RoundButton } from '@/components/trails/parts';
 import { SearchBar } from '@/components/ui';
 import { type Coords, PLACES, type Place, SUGGESTED_PLACE_IDS, milesBetween, searchPlaces } from '@/data/places';
 import { FAKE_LOCATION, useLocation } from '@/state/location';
@@ -118,15 +121,13 @@ export default function LocationScreen() {
       <StatusBar style={Platform.OS === 'ios' ? 'light' : 'dark'} />
 
       <View style={styles.top} collapsable={false}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} accessibilityRole="header">
-            Trails near…
-          </Text>
-          {/* Swiping the sheet down also closes it, but VoiceOver needs a button */}
-          <Pressable onPress={close} accessibilityRole="button" style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
-        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          Trails near…
+        </Text>
+        {/* Swiping the sheet down also closes it, but VoiceOver needs a button */}
+        <RoundButton label="Close" onPress={close} style={styles.close}>
+          <Close />
+        </RoundButton>
 
         <SearchBar
           ref={input}
@@ -269,14 +270,10 @@ function Row({ icon, title, label, titleColor = colors.ink, detail, selected, bu
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.6 },
-
-  // Sheet: the grabber sits above, so the title starts close to the top
-  top: { paddingTop: 20, paddingHorizontal: GUTTER, gap: 12, paddingBottom: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Add a trail's spacing: the title starts below the × with room to breathe
+  top: { paddingTop: 72, paddingHorizontal: GUTTER, gap: 20, paddingBottom: 4 },
   title: type.title,
-  cancel: { height: 48, justifyContent: 'center', paddingLeft: 16 },
-  cancelText: { fontSize: 17, color: colors.navy },
+  close: { top: 16, right: 16 },
 
   list: { flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 40 },

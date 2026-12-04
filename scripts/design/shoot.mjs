@@ -9,6 +9,7 @@
 //   exact:Text              tap exact text          label:Name   tap by accessibility label
 //   clickall:Text           tap every match         tapat:x,y    tap a point     type:words   type
 //   wait:ms                 back                    nav:/route   change the URL without reloading
+//   drag:x1,y1,x2,y2        press, move and release (a swipe)
 // Query params don't survive a cold deep link on web: reach those screens by tapping through.
 //
 // Never hangs: each step gives up after 20 s and the whole run after SHOT_TIMEOUT seconds (default 120), exiting
@@ -69,6 +70,7 @@ for (const a of args) {
   if (a.startsWith('tab:')) { await page.getByRole('tab', { name: a.slice(4) }).click(); await page.waitForTimeout(900); continue; }
   if (a.startsWith('label:')) { await page.getByLabel(a.slice(6), { exact: false }).first().click(); await page.waitForTimeout(900); continue; }
   if (a.startsWith('tapat:')) { const [x, y] = a.slice(6).split(',').map(Number); await page.mouse.click(x, y); await page.waitForTimeout(600); continue; }
+  if (a.startsWith('drag:')) { const [x1, y1, x2, y2] = a.slice(5).split(',').map(Number); await page.mouse.move(x1, y1); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(x1 + ((x2 - x1) * i) / 12, y1 + ((y2 - y1) * i) / 12); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(600); continue; }
   if (a.startsWith('type:')) { await page.keyboard.type(a.slice(5)); await page.waitForTimeout(400); continue; }
   if (a.startsWith('exact:')) { await page.getByText(a.slice(6), { exact: true }).filter({ visible: true }).last().click(); await page.waitForTimeout(500); continue; }
   if (a.startsWith('clickall:')) { const l = page.getByText(a.slice(9), { exact: true }).filter({ visible: true }); const n = await l.count(); for (let i = 0; i < n; i++) { await l.nth(i).click(); await page.waitForTimeout(300); } continue; }

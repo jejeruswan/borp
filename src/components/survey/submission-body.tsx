@@ -14,7 +14,7 @@ import { NextSteps, PIN_COLUMN, PIN_TEXT_X, PinRow } from '@/components/survey/s
 import { Icon } from '@/components/trails/icons';
 import { TRAILHEAD_QUESTIONS, pinIcon, pinMark } from '@/data/survey';
 import type { Trail } from '@/data/trails';
-import { type Submission, useSurvey } from '@/state/survey';
+import { type Submission, type TrailheadAnswers, type TrailheadMedia, useSurvey } from '@/state/survey';
 import { GUTTER, colors } from '@/theme';
 
 /** 52 min, 1 h 05 min */
@@ -75,39 +75,8 @@ export function SubmissionBody({ sub, trail }: { sub: Submission; trail: Trail }
         </Section>
       ) : null}
 
-      {/* The answer says what it is next to its icon ("Van accessible"), so no label column. Same list as the
-          pins above: glyph in the bubbles' column, answer where the pin names start, hairline under the words,
-          and a photo or voice note hangs under the answer it's about */}
       <Section title="At the trailhead" gap={4}>
-        <View>
-          {TRAILHEAD_QUESTIONS.map((q, i) => {
-            const media = sub.trailheadMedia?.[q.key];
-            const answer = sub.trailhead[q.key];
-            return (
-              <View key={q.key} style={styles.thItem}>
-                {i > 0 ? <View style={styles.thDivider} /> : null}
-                <View style={styles.th} accessible accessibilityLabel={`${q.label}: ${answer ?? 'not answered'}`}>
-                  <View style={styles.thGlyph}>
-                    <Icon name={q.key} size={24} color={colors.ink} strokeWidth={1.5} />
-                  </View>
-                  <Text style={[styles.thValue, !answer && styles.thNone]}>{answer ?? 'Not answered'}</Text>
-                </View>
-                {media?.photos.length ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thMedia} contentContainerStyle={styles.thPhotos}>
-                    {media.photos.map(uri => (
-                      <PhotoThumb key={uri} uri={uri} />
-                    ))}
-                  </ScrollView>
-                ) : null}
-                {media?.voice.map((v, j) => (
-                  <View key={v.uri} style={styles.thMedia}>
-                    <VoiceNoteRow note={v} index={j} />
-                  </View>
-                ))}
-              </View>
-            );
-          })}
-        </View>
+        <TrailheadList answers={sub.trailhead} media={sub.trailheadMedia} />
       </Section>
 
       {sub.note || sub.voice.length ? (
@@ -118,6 +87,43 @@ export function SubmissionBody({ sub, trail }: { sub: Submission; trail: Trail }
           ))}
         </Section>
       ) : null}
+    </View>
+  );
+}
+
+/** The four trailhead answers as one list with the pins': glyph in the bubbles' column, the answer where the
+ *  pin names start (it says what it is next to its icon, "Van accessible", so no label column), a hairline
+ *  under the words, and a photo or voice note hanging under the answer it's about. */
+export function TrailheadList({ answers, media }: { answers: TrailheadAnswers; media?: TrailheadMedia }) {
+  return (
+    <View>
+      {TRAILHEAD_QUESTIONS.map((q, i) => {
+        const extra = media?.[q.key];
+        const answer = answers[q.key];
+        return (
+          <View key={q.key} style={styles.thItem}>
+            {i > 0 ? <View style={styles.thDivider} /> : null}
+            <View style={styles.th} accessible accessibilityLabel={`${q.label}: ${answer ?? 'not answered'}`}>
+              <View style={styles.thGlyph}>
+                <Icon name={q.key} size={24} color={colors.ink} strokeWidth={1.5} />
+              </View>
+              <Text style={[styles.thValue, !answer && styles.thNone]}>{answer ?? 'Not answered'}</Text>
+            </View>
+            {extra?.photos.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thMedia} contentContainerStyle={styles.thPhotos}>
+                {extra.photos.map(uri => (
+                  <PhotoThumb key={uri} uri={uri} />
+                ))}
+              </ScrollView>
+            ) : null}
+            {extra?.voice.map((v, j) => (
+              <View key={v.uri} style={styles.thMedia}>
+                <VoiceNoteRow note={v} index={j} />
+              </View>
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 }

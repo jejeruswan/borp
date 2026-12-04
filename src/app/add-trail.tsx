@@ -1,6 +1,6 @@
 // Add a trail — not in Figma yet; styled to match the Trails list and the sign-up forms.
 // For when a surveyor is at a trail that isn't in the database. New trails start as "Not surveyed" and wait
-// for BORP to confirm them (they show as "New" until then); ones BORP adds are confirmed straight away.
+// for BORP to confirm them; ones BORP adds are confirmed straight away.
 // Starts with where you're standing, shown on a map: pinning it drops a pin on the map and fills in the
 // city and county, so there's less to type. Then the name, and the optional details under one caption.
 import { useEffect, useRef, useState } from 'react';

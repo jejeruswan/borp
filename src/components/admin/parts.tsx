@@ -177,7 +177,7 @@ export function SurveyQueueRow({ sub, divider, who = true, status = false }: { s
 /** A trail in BORP's lists: its status word, then high priority and who it's assigned to. */
 export function TrailAdminRow({ trail, divider, onPress, who = true }: { trail: Trail; divider: boolean; onPress?: () => void; who?: boolean }) {
   const { short } = useNames();
-  const status = trail.isNew ? `New · ${STATUS_LABEL[trail.status]}` : STATUS_LABEL[trail.status];
+  const status = STATUS_LABEL[trail.status]; // no "New ·": the Trails page's New filter finds them
   const rest = [trail.priority && 'High priority', who && trail.assignee && short(trail.assignee)].filter(Boolean).join(' · ');
   return (
     <ListRow

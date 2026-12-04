@@ -11,10 +11,11 @@ export const needsSurvey = (status: TrailStatus) => status !== 'current';
 
 /** The status word: an eyebrow above the name on the trail page and in lists, the last line on a card.
  *  With `since` (the last survey's month) the date follows in grey, so a surveyor can see how stale it is. */
-export function StatusLabel({ status, isNew, since, style }: { status: TrailStatus; isNew?: boolean; since?: string; style?: StyleProp<TextStyle> }) {
+/** No "New ·" in front of a trail someone just added: "Not surveyed" already says it. */
+export function StatusLabel({ status, since, style }: { status: TrailStatus; since?: string; style?: StyleProp<TextStyle> }) {
   return (
     <Text style={[styles.text, { color: needsSurvey(status) ? colors.navy : colors.secondary }, style]} numberOfLines={1}>
-      {isNew ? `New · ${STATUS_LABEL[status]}` : STATUS_LABEL[status]}
+      {STATUS_LABEL[status]}
       {since ? <Text style={styles.since}> · surveyed {since}</Text> : null}
     </Text>
   );

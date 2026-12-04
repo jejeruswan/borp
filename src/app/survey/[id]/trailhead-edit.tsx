@@ -44,7 +44,7 @@ export default function TrailheadEditScreen() {
         </View>
       </ScrollView>
       <BottomBar>
-        <Button label="Done" size="large" onPress={() => router.back()} accessibilityHint="Back to the map" />
+        <Button label="Done" size="large" onPress={() => router.back()} accessibilityHint="Keeps these answers" />
       </BottomBar>
     </View>
   );

@@ -37,7 +37,7 @@ export function TrailCard({ trail, distance, onPress }: Props) {
       : [];
   const save = useSave(trail.id, trail.name);
   const { mobility } = useAccount();
-  const status = trail.isNew ? `New · ${STATUS_LABEL[trail.status]}` : STATUS_LABEL[trail.status];
+  const status = STATUS_LABEL[trail.status]; // no "New ·": "Not surveyed" says it
   const tag = needsSurvey(trail.status) ? status : undefined;
   const time = trailTime(trail, mobility);
   // Held anywhere (photo or words), the photo darkens like a pressed row; the words stay readable
