@@ -25,7 +25,6 @@ export const colors = {
   previousPressed: '#d0d0d0',
   placeholder: '#c4c4c4', // a number not read yet (the stepper and the empty slope reading)
   selection: '#747474', // text cursor and selection in fields
-  avatar: '#a7a7a7', // the placeholder person in the dock before you add a photo
   line: '#bdbdbd', // input + card borders
   disabled: '#cecece', // disabled button
   fieldReadonly: '#f6f6f6',

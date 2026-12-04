@@ -1,15 +1,15 @@
 import { type ComponentRef, type ReactNode, type RefObject, useEffect } from 'react';
-import { Alert, Image, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Alert, Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 
 import { Glass } from '@/components/glass';
 import { House, HouseFill } from '@/components/icons';
 import { Icon } from '@/components/trails/icons';
 import type { Mark } from '@/data/trails';
-import { photoSource, useAccount } from '@/state/account';
+import { initials, photoSource, useAccount } from '@/state/account';
 import { colors } from '@/theme';
 
 /* ---------- Guideline mark ---------- */
@@ -143,16 +143,16 @@ function Tray({ on }: { on: boolean }) {
   );
 }
 
-/** Your photo, or a placeholder person until you add one in Edit profile. Fills in when its tab is selected. */
+/** Your photo, or your first initial on the profile's grey disc (always grey: a placeholder, not an accent).
+ *  Selected, it gets the dark ring a photo gets. */
 function Avatar({ on }: { on: boolean }) {
-  const { photo } = useAccount().user;
+  const { photo, name } = useAccount().user;
   if (photo) return <Image source={photoSource(photo)} style={[styles.avatar, on && styles.avatarOn]} accessibilityIgnoresInvertColors />;
   return (
-    <View style={[styles.avatar, { backgroundColor: on ? colors.stone : colors.avatar }]}>
-      <Svg width={16} height={16} viewBox="0 0 16 16">
-        <Circle cx={8} cy={5.5} r={3} fill={colors.white} />
-        <Path d="M2.5 15c.6-3 2.8-4.75 5.5-4.75S12.9 12 13.5 15Z" fill={colors.white} />
-      </Svg>
+    <View style={[styles.avatar, styles.avatarEmpty, on && styles.avatarOn]}>
+      <Text style={styles.avatarInitial} allowFontScaling={false}>
+        {initials(name).slice(0, 1) || '?'}
+      </Text>
     </View>
   );
 }
@@ -171,6 +171,8 @@ const styles = StyleSheet.create({
   tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
   // A faint grey capsule (like iOS 26) reads on both Liquid Glass and the white frost fallback
   pill: { position: 'absolute', top: PAD, left: PAD, width: TAB_W, height: TAB_H, borderRadius: TAB_H / 2, backgroundColor: colors.wash },
-  avatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.avatar, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatar: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarEmpty: { backgroundColor: colors.pressed },
+  avatarInitial: { fontSize: 12, fontWeight: '600', color: colors.secondary },
   avatarOn: { borderWidth: 2, borderColor: colors.stone },
 });

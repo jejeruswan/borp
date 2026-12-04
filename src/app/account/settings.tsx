@@ -153,7 +153,7 @@ export default function SettingsScreen() {
         <Row label="Delete account" destructive onPress={confirmDelete} />
       </Group>
 
-      <Group title="Prototype">
+      <Group title="For devs">
         <Row label={`Switch to ${other.name.split(' ')[0]}`} detail={other.email === 'bonnie@borp.org' ? 'BORP’s side: review, trails, volunteers' : 'A volunteer’s side'} onPress={switchAccount} />
       </Group>
 

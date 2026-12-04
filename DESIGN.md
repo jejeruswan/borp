@@ -257,7 +257,8 @@ person's own app.
 - **The profile's rhythm and lists:** about 40 of white between sections, hairlines starting under the names
   past the picture (`AdminRow`, `TrailAdminRow`), so every list on BORP's side reads like the profile's.
 - **Someone with no photo is a grey disc with grey initials** (`ProfileAvatar`: `fill` + `secondary`), a
-  placeholder, not an accent. Navy initials put a column of navy discs down Volunteers and the Review tab, the
+  placeholder, not an accent, and never a colour per person (no purple or neon discs). The dock's profile tab
+  shows the same: your first initial on grey, never a generic person glyph. Navy initials put a column of navy discs down Volunteers and the Review tab, the
   loudest thing on them, saying nothing that needed BORP.
 - **Reviewing a survey edits BORP's copy, never what was sent** (`Submission.fix`). The surveyor's profile
   keeps showing what they sent; anything BORP changed says what it was in grey ("was 31 in", "Edited").
