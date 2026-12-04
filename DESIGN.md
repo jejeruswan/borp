@@ -244,17 +244,16 @@ when selected). Nobody else sees it. There's no separate admin app or website: a
 like a Google Doc (Review › Admin access; only the owner adds or removes people), and it appears in that
 person's own app.
 
-- **The Review tab is a menu, one list at a time:** pills under the title, Submitted · New trails · Sent back ·
-  Volunteer requests, each with a grey count (the rows are out of sight, so the count earns its place). An empty
-  pill is hidden; nothing waiting → "All caught up". No section headings (the pill names the list) and plain
-  words: never "Same trail, two surveys" — a trail surveyed twice is one Submitted row ("Maya C. · Daniel O. · 2
-  surveys") that opens the merge. A long scroll of five sections, with volunteers wedged between surveys, read
-  as confusing. Under the list, four rows: Surveys, Trails, Volunteers, Admin access, as Settings' rows (17 regular
-  words, no glyph: a route, people and a lock said nothing the words didn't). The pills are the to-do list; the rows
-  are the archive. **Surveys** is every survey ever sent, published ones too, for finding one later: search by trail,
-  park or surveyor, then All · Submitted · Sent back · Published (the admin Trails page's controls), newest first,
-  each row leading with where it stands ("New reply" stands in for "Sent back"). The pills didn't move behind it:
-  they're what needs BORP today, one tap closer, and half of them aren't surveys.
+- **The Review tab is short previews, like the profile:** Surveys, Trails and Volunteers as 20pt headings with a
+  chevron, each over at most three rows, and the heading opens the whole page; then Admin access as a Settings row.
+  Nothing is listed twice: an earlier version had pills (Submitted · New trails · Sent back · Volunteer requests)
+  with their full lists, then a Surveys row under them that opened the same surveys again, which read as confusing.
+  The preview leads with what needs BORP (a trail surveyed twice is one row, "Maya C. · Daniel O. · 2 surveys",
+  that opens the merge; then Submitted, oldest first; then "New reply"), and the most recent fill the rest, each
+  row leading with where it stands. Trails previews trails people added ("New · Added by Jordan L."), Volunteers
+  the people asking ("Wants to volunteer · …"). A heading with nothing waiting under it is still the way in.
+  **Surveys** is every survey ever sent, published ones too: search by trail, park or surveyor, then All ·
+  Submitted · Sent back · Published (the admin Trails page's controls), newest first.
 - **The profile's rhythm and lists:** about 40 of white between sections, hairlines starting under the names
   past the picture (`AdminRow`, `TrailAdminRow`), so every list on BORP's side reads like the profile's.
 - **Someone with no photo is a grey disc with grey initials** (`ProfileAvatar`: `fill` + `secondary`), a
